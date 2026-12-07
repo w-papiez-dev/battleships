@@ -1,0 +1,74 @@
+package jd.mg.ships.app
+
+import jd.mg.ships.bot.ProbabilityBot
+import jd.mg.ships.game.Game
+import jd.mg.ships.game.GameLogWriter
+import jd.mg.ships.game.GameResult
+import jd.mg.ships.game.PlayerId
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption
+import java.time.Clock
+import kotlin.random.Random
+import kotlin.system.exitProcess
+
+/** Entry point: every run plays one game and writes its log; arguments are ignored. */
+fun main() {
+    try {
+        playOneGame(Path.of("."))
+    } catch (exception: FileAlreadyExistsException) {
+        // The log name has one-second resolution; two runs in the same second must not
+        // silently overwrite the first log.
+        System.err.println("Log ${exception.file} already exists; run again in a second.")
+        exitProcess(1)
+    }
+}
+
+/**
+ * Plays one game into a new log file in [directory] and returns the file; fails with
+ * FileAlreadyExistsException instead of overwriting a log. [random] seeds each bot's own
+ * generator and drives the first-shooter draw, so a seeded one replays the same game.
+ * If the game throws, the partial log written so far stays on disk.
+ * Player 2 is a second ProbabilityBot: a strong opponent makes the log show a real contest,
+ * closer to the tournament than a random shooter would.
+ */
+internal fun playOneGame(
+    directory: Path,
+    clock: Clock = Clock.systemDefaultZone(),
+    random: Random = Random.Default,
+): Path {
+    val logFile = directory.resolve(GameLogWriter.fileName(clock))
+    val writer = Files.newBufferedWriter(
+        logFile,
+        StandardOpenOption.CREATE_NEW,
+        StandardOpenOption.WRITE,
+    )
+    val result: GameResult = writer.use { logWriter ->
+        val game = Game(
+            player1 = ProbabilityBot(Random(random.nextLong())),
+            player2 = ProbabilityBot(Random(random.nextLong())),
+            listener = GameLogWriter(logWriter, clock),
+            random = random,
+        )
+        game.play()
+    }
+    printSummary(result)
+    println("Log: ${logFile.toAbsolutePath().normalize()}")
+    return logFile
+}
+
+private fun printSummary(result: GameResult) {
+    val outcome = when (result.winner) {
+        PlayerId.PLAYER_1 -> {
+            "won"
+        }
+
+        PlayerId.PLAYER_2 -> {
+            "lost"
+        }
+    }
+    val ownShots = result.shots.getValue(PlayerId.PLAYER_1)
+    val enemyShots = result.shots.getValue(PlayerId.PLAYER_2)
+    println("Player 1 (ProbabilityBot) $outcome (${result.reason}): $ownShots shots vs $enemyShots")
+}

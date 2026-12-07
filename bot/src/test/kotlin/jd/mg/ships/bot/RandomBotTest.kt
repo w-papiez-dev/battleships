@@ -1,0 +1,31 @@
+package jd.mg.ships.bot
+
+import jd.mg.ships.game.fleetProblem
+import jd.mg.ships.game.refereeRemainingSizes
+import jd.mg.ships.tournament.api.Position
+import jd.mg.ships.tournament.api.ShipPlacement
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertNull
+
+/** The baseline bot plays legally. */
+class RandomBotTest {
+    @Test
+    fun `places a legal fleet and shoots only available cells`() {
+        repeat(GAMES) { seed ->
+            val bot = RandomBot(Random(seed))
+            val fleet = mutableListOf<ShipPlacement>()
+            while (fleet.size < FLEET_SIZES.size) {
+                fleet.add(bot.placeShip(fleet.toList(), refereeRemainingSizes(fleet)))
+            }
+            assertNull(fleetProblem(fleet))
+            val available = listOf(Position(1, 1), Position(7, 3))
+            assertContains(available, bot.chooseShot(available))
+        }
+    }
+
+    private companion object {
+        const val GAMES: Int = 100
+    }
+}
