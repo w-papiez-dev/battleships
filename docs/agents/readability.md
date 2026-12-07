@@ -2,8 +2,7 @@
 
 The team reads Kotlin with a Java background. The code is idiomatic Kotlin, but with braces on
 separate lines: no one-liners, every `{ }` body is split over its own lines. The rules apply to
-every `.kt` file in the modules' `src/` except the contract
-`tournament-api/src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt`.
+every `.kt` file in `src/` except the contract `src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt`.
 A line has at most 100 characters (`.editorconfig` for ktlint, `MaxLineLength` in
 `config/detekt/detekt.yml` for detekt; both fail the build). When a rule below makes detekt
 report a finding, suppress it with `@Suppress` on that declaration and a comment naming the ADR,

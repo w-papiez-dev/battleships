@@ -20,4 +20,4 @@ ADRs.
 - [06](20261207-06-deterministic-tests.md): fixed clock and seeded randomness in tests.
 - [07](20261207-07-probability-density-targeting.md): probability density map, not Monte Carlo.
 - [08](20261207-08-static-analysis-and-coverage.md): detekt and kover in the build, CI on push.
-- [09](20261207-09-gradle-modules.md): four Gradle modules; the build enforces the bot boundary.
+- [09](20261207-09-single-module.md): one Gradle project; a test guards the bot boundary.

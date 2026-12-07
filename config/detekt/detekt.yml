@@ -1,5 +1,5 @@
-# Only deviations from detekt's default config; the convention plugin
-# buildSrc/src/main/kotlin/battleships.kotlin-module.gradle.kts builds upon the defaults.
+# Only deviations from detekt's default config; the detekt block in build.gradle.kts
+# (buildUponDefaultConfig = true) builds upon the defaults.
 style:
   MaxLineLength:
     # 100 matches the IntelliJ right margin and the ktlint limit in .editorconfig.

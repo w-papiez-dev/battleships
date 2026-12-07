@@ -10,45 +10,43 @@ The bot (`jd.mg.ships.bot.ProbabilityBot`) is copied into an external tournament
   `settings.gradle.kts` downloads one. Gradle itself still starts on any suitable JVM;
   `JAVA_HOME` matters only when the JVM that starts Gradle is unsuitable.
 - `./gradlew build`: compile, ktlint, detekt and all tests (JUnit 5 through `kotlin-test`).
-- `./gradlew detekt detektMain detektTest detektTestFixtures`: detekt only
-  (`config/detekt/detekt.yml`); reports in `<module>/build/reports/detekt/`. The per-source-set
-  tasks use type resolution, so only they run rules such as `UnsafeCallOnNullableType` (`!!`).
-- `./gradlew koverHtmlReport`: test coverage of all modules in one report,
-  `build/reports/kover/html/index.html`, no threshold.
-- `./gradlew test`: tests only; `./gradlew :<module>:test --tests '<class>'` for one class.
-- `./gradlew run`: one game (`:app:run`); the log is written to the project root.
+- `./gradlew detekt detektMain detektTest`: detekt only (`config/detekt/detekt.yml`); reports in
+  `build/reports/detekt/`. The per-source-set tasks use type resolution, so only they run rules
+  such as `UnsafeCallOnNullableType` (`!!`).
+- `./gradlew koverHtmlReport`: test coverage, `build/reports/kover/html/index.html`, no
+  threshold.
+- `./gradlew test`: tests only; `./gradlew test --tests '<class>'` for one class.
+- `./gradlew run`: one game; the log is written to the project root.
 
-## Modules (ADR 09)
+## Layout (ADR 09)
 
-Every module keeps its code in `<module>/src/main/kotlin/jd/mg/ships/<package>/` and its tests
-in `<module>/src/test/kotlin/...`. The shared build (Kotlin, ktlint, detekt, kover) is the
-convention plugin `buildSrc/src/main/kotlin/battleships.kotlin-module.gradle.kts`.
+One Gradle project, one `build.gradle.kts` (Kotlin, ktlint, detekt, kover, `application`).
+Production code is in `src/main/kotlin/jd/mg/ships/<package>/`, tests in the same packages
+under `src/test/kotlin/jd/mg/ships/`, the sample log in `src/test/resources/`.
 
-- `tournament-api` (package `tournament.api`): the tournament contract `Bot.kt` (`Bot`,
-  `Position`, `ShipPlacement`, `Shot`, ...); depends on nothing.
-- `engine` (package `game`): rules, geometry, fleet validation, boards under fire (`Ocean`), the
-  per-move time limit (`MoveTimer`), the game loop (`Game`) and the log (`GameLogWriter`);
-  depends on `tournament-api` as `api`.
-- `bot` (package `bot`): the tournament bot: `ProbabilityBot`, `TargetingMap`, `FleetPlanner`;
-  depends on `tournament-api` only.
-- `app` (package `app`): `Main.kt`, plays one game and writes one log; depends on `engine` and
-  `bot`.
-- Test helpers shared between modules live in `engine/src/testFixtures/kotlin/jd/mg/ships/game/`
-  (`TestClock.kt`, `FleetChecks.kt`, `RecordingListener.kt`, `RefereeChecks.kt`); `bot` and
-  `app` tests use them through `testFixtures(project(":engine"))`.
-- `bot` tests also depend on `engine`, which referees them; `engine` tests depend on `bot`.
+- `tournament.api`: the tournament contract `Bot.kt` (`Bot`, `Position`, `ShipPlacement`,
+  `Shot`, ...).
+- `game`: the engine: rules, geometry, fleet validation, boards under fire (`Ocean`), the
+  per-move time limit (`MoveTimer`), the game loop (`Game`) and the log (`GameLogWriter`).
+- `bot`: the tournament bot: `ProbabilityBot`, `TargetingMap`, `FleetPlanner`; uses only
+  `tournament.api` and the Kotlin standard library.
+- `app`: `Main.kt`, plays one game and writes one log.
+- Shared test helpers are `internal` test files: `src/test/kotlin/jd/mg/ships/game/`
+  (`TestClock.kt`, `FleetChecks.kt`, `RecordingListener.kt`, `RefereeChecks.kt`,
+  `ScriptedBot.kt`, `TestFleets.kt`, `SlowCalls.kt`) and `src/test/kotlin/jd/mg/ships/bot/`
+  (`RandomBot.kt`, `TimedBot.kt`, `SunkNeighbourGuard.kt`).
 
 ## Hard constraints
 
-- `tournament-api/src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt` stays byte-identical to the
-  organisers' file. Never edit it; ktlint and detekt exclude it on purpose.
-- Production code of the `bot` module depends only on `tournament-api` and the Kotlin standard
-  library; the build enforces it (`bot/build.gradle.kts`), so an import of `jd.mg.ships.game`
-  does not compile.
+- `src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt` stays byte-identical to the organisers'
+  file. Never edit it; ktlint and detekt exclude it on purpose.
+- Production code of package `jd.mg.ships.bot` uses only `jd.mg.ships.tournament.api` and the
+  Kotlin standard library; `BotBoundaryTest` enforces it, so an import of `jd.mg.ships.game`
+  fails `./gradlew build`.
 - `ProbabilityBot` keeps a public no-argument constructor; its methods never throw.
 - Every bot call answers well below the 500 ms move time limit.
 - Every run plays exactly one game and writes exactly one `ships-game-yyyyMMdd-HHmmss.log`;
-  the log format follows `engine/src/test/resources/sample-ships-game.log`.
+  the log format follows `src/test/resources/sample-ships-game.log`.
 - ktlint (style `intellij_idea`, max line length 100, see `.editorconfig`) and detekt (defaults
   plus `MaxLineLength` 100) run in the build; a finding of either fails `./gradlew build`.
 - A detekt finding the documented style requires is suppressed with `@Suppress` on its
@@ -67,19 +65,18 @@ convention plugin `buildSrc/src/main/kotlin/battleships.kotlin-module.gradle.kts
 
 Four roles:
 
-- `coder`: changes production code in `*/src/main` and the build configuration
-  (`build.gradle.kts` of the root and of each module, `settings.gradle.kts`, `buildSrc/`,
-  `gradle.properties`, `.editorconfig`, `config/`, `.github/workflows/`); never tests,
-  `tournament/api/Bot.kt` or documentation.
-- `tester`: writes tests in `*/src/test` and `engine/src/testFixtures` only and runs the build.
+- `coder`: changes production code in `src/main` and the build configuration
+  (`build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `.editorconfig`, `config/`,
+  `.github/workflows/`); never tests, `tournament/api/Bot.kt` or documentation.
+- `tester`: writes tests in `src/test` only and runs the build.
 - `documenter`: keeps `README.md`, `docs/adr/`, `GLOSSARY.md`, `CLAUDE.md` and `docs/agents/`
   true to the code; never code, tests, build files or `AI_USAGE.md`.
 - `reviewer`: edits nothing; returns `APPROVE` or `REQUEST_CHANGES` with `file:line` remarks.
 
 ## Workflow
 
-1. `coder` makes the change in `*/src/main` or the build configuration.
-2. `tester` adds or updates tests in `*/src/test` or `engine/src/testFixtures`.
+1. `coder` makes the change in `src/main` or the build configuration.
+2. `tester` adds or updates tests in `src/test`.
 3. `./gradlew build` must be green (compile, ktlint, detekt, tests).
 4. `documenter` updates the docs when the change affects them.
 5. `reviewer` reviews the changed files.

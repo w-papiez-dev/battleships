@@ -4,6 +4,3 @@ plugins {
 }
 
 rootProject.name = "battleships"
-
-// The organisers' contract, the engine (referee), the tournament bot and the program.
-include("tournament-api", "engine", "bot", "app")

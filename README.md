@@ -17,19 +17,6 @@ partię i zapisuje jej przebieg do pliku `ships-game-yyyyMMdd-HHmmss.log` z pers
 
 Log partii trafia do katalogu głównego projektu, a program wypisuje jego pełną ścieżkę.
 
-## Moduły
-
-Przykład z zadania zakłada jeden katalog `src/`. Ten projekt dzieli kod na cztery moduły Gradle,
-każdy z własnym `src/`:
-
-- `tournament-api` zawiera kontrakt turniejowy `Bot.kt`.
-- `bot` zawiera bota turniejowego, przeznaczonego do skopiowania.
-- `engine` zawiera silnik gry i zapis logu.
-- `app` uruchamia jedną partię i zapisuje jej log.
-
-Dzięki temu podziałowi sama konfiguracja Gradle nie pozwala botowi zależeć od silnika
-([ADR 09](docs/adr/20261207-09-gradle-modules.md)).
-
 ## Wymagania
 
 - JDK 21. Jeśli nie ma jej na komputerze, Gradle pobierze ją automatycznie.
@@ -56,16 +43,17 @@ pull requeście.
 - Pełna nazwa klasy: **`jd.mg.ships.bot.ProbabilityBot`** (publiczny konstruktor bez argumentów).
 - Pliki do skopiowania do silnika turniejowego (zależą wyłącznie od kontraktu i biblioteki
   standardowej Kotlina):
-  - `bot/src/main/kotlin/jd/mg/ships/bot/ProbabilityBot.kt`
-  - `bot/src/main/kotlin/jd/mg/ships/bot/TargetingMap.kt`
-  - `bot/src/main/kotlin/jd/mg/ships/bot/FleetPlanner.kt`
-  - kontrakt bez zmian: `tournament-api/src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt`
+  - `src/main/kotlin/jd/mg/ships/bot/ProbabilityBot.kt`
+  - `src/main/kotlin/jd/mg/ships/bot/TargetingMap.kt`
+  - `src/main/kotlin/jd/mg/ships/bot/FleetPlanner.kt`
+  - kontrakt bez zmian: `src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt`
 - Trzy pliki bota muszą trafić razem do jednego modułu Kotlina, do pakietu `jd.mg.ships.bot`,
   ponieważ współdzielą deklaracje `internal` (`TargetingMap`, `FleetPlanner` oraz funkcje
   pomocnicze z `FleetPlanner.kt`).
 - Bot ma własną kopię rozmiaru planszy i składu floty (`FleetPlanner.kt`), aby nie zależeć od
-  lokalnego silnika. Pilnuje tego konfiguracja Gradle: moduł `bot` zależy tylko od
-  `tournament-api`, więc import z silnika (`jd.mg.ships.game`) się nie skompiluje.
+  lokalnego silnika. Pilnuje tego test architektury `BotBoundaryTest`
+  ([ADR 09](docs/adr/20261207-09-single-module.md)): import z silnika (`jd.mg.ships.game`)
+  w kodzie bota kończy `./gradlew build` błędem.
 
 ## Strategia bota
 
@@ -118,34 +106,34 @@ pull requeście.
 
 ## Układ projektu
 
-Cztery moduły Gradle (ADR 09). Strzałki pokazują zależności kodu produkcyjnego:
-`app` → `engine`, `bot`; `engine` → `tournament-api`; `bot` → `tournament-api`.
+Jeden projekt Gradle, jak w przykładzie z zadania
+([ADR 09](docs/adr/20261207-09-single-module.md)).
 
 ```text
-tournament-api/src/main/kotlin/jd/mg/ships/tournament/api/
-└── Bot.kt                     kontrakt z zadania, bez zmian
-bot/src/main/kotlin/jd/mg/ships/bot/     bot turniejowy (do skopiowania)
-├── ProbabilityBot.kt          implementacja Bot
-├── TargetingMap.kt            wiedza o planszy przeciwnika, ocena gęstości
-└── FleetPlanner.kt            losowe poprawne floty, geometria planszy
-engine/src/main/kotlin/jd/mg/ships/game/ silnik gry
-├── Rules.kt, Geometry.kt      stałe, pola statku, sąsiedzi
-├── FleetValidator.kt          granice planszy, nakładanie, wspólne krawędzie, pozostałe rozmiary
-├── PlacementViolation.kt      powód odrzucenia położenia
-├── Ocean.kt                   plansza pod ostrzałem: strzały, trafienia, zatopienia
-├── MoveTimer.kt               limit czasu ruchu
-├── MoveOutcome.kt             wynik wywołania z limitem: wartość, wyjątek, przekroczenie
-├── Game.kt                    rozmieszczanie, tury, niepoprawne ruchy, koniec gry
-├── PlayerId.kt                dwaj gracze
-├── EndReason.kt               powód końca partii
-├── GameResult.kt              zwycięzca, powód, strzały, floty
-├── GameListener.kt            obserwator partii
-└── GameLogWriter.kt           format pliku logu
-engine/src/testFixtures/...    pomocnicze klasy testowe współdzielone przez moduły
-app/src/main/kotlin/jd/mg/ships/app/
-└── Main.kt                    jedna partia, jeden log
-buildSrc/                      wspólna konfiguracja modułów (Kotlin, ktlint, detekt, kover)
-*/src/test/kotlin/...          58 testów (JUnit 5 przez kotlin-test): engine 40, bot 15, app 3
+src/main/kotlin/jd/mg/ships/
+├── tournament/api/
+│   └── Bot.kt                 kontrakt z zadania, bez zmian
+├── bot/                       bot turniejowy (do skopiowania)
+│   ├── ProbabilityBot.kt      implementacja Bot
+│   ├── TargetingMap.kt        wiedza o planszy przeciwnika, ocena gęstości
+│   └── FleetPlanner.kt        losowe poprawne floty, geometria planszy
+├── game/                      silnik gry
+│   ├── Rules.kt, Geometry.kt  stałe, pola statku, sąsiedzi
+│   ├── FleetValidator.kt      granice planszy, nakładanie, wspólne krawędzie, pozostałe rozmiary
+│   ├── PlacementViolation.kt  powód odrzucenia położenia
+│   ├── Ocean.kt               plansza pod ostrzałem: strzały, trafienia, zatopienia
+│   ├── MoveTimer.kt           limit czasu ruchu
+│   ├── MoveOutcome.kt         wynik wywołania z limitem: wartość, wyjątek, przekroczenie
+│   ├── Game.kt                rozmieszczanie, tury, niepoprawne ruchy, koniec gry
+│   ├── PlayerId.kt            dwaj gracze
+│   ├── EndReason.kt           powód końca partii
+│   ├── GameResult.kt          zwycięzca, powód, strzały, floty
+│   ├── GameListener.kt        obserwator partii
+│   └── GameLogWriter.kt       format pliku logu
+└── app/
+    └── Main.kt                jedna partia, jeden log
+src/test/kotlin/jd/mg/ships/   59 testów (JUnit 5 przez kotlin-test): game 40, bot 16, app 3
+src/test/resources/            przykładowy log partii
 ```
 
 ## Dokumentacja
