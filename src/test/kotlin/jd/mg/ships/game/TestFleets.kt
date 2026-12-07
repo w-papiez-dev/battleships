@@ -6,7 +6,7 @@ import jd.mg.ships.tournament.api.Position
 import jd.mg.ships.tournament.api.ShipPlacement
 
 /** A legal fleet with a known layout, used wherever a test needs predictable ships. */
-val FIXED_FLEET: List<ShipPlacement> = listOf(
+internal val FIXED_FLEET: List<ShipPlacement> = listOf(
     ShipPlacement(5, Position(0, 0), HORIZONTAL),
     ShipPlacement(4, Position(0, 2), HORIZONTAL),
     ShipPlacement(4, Position(6, 0), VERTICAL),

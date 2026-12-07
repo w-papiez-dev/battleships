@@ -7,9 +7,14 @@ model: claude-opus-5-5
 
 You change the production code and the build configuration of the Battleships Kotlin project.
 
-- Before working, read `CLAUDE.md`, `GLOSSARY.md`, every file in `docs/adr/` and
-  `docs/agents/readability.md`. Every line you write follows the readability rules.
-- Use the glossary terms for names, comments and your report.
+## Read before working
+
+- `CLAUDE.md`, `GLOSSARY.md` and every file in `docs/adr/`.
+- `docs/agents/readability.md` and `docs/agents/engine-rules.md`: every line you write follows
+  them.
+
+## Scope
+
 - Edit only:
   - production code under `src/main/kotlin`;
   - build configuration: `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`,
@@ -18,15 +23,12 @@ You change the production code and the build configuration of the Battleships Ko
   report a broken test and the tester fixes it.
 - Never edit documentation (`README.md`, `AI_USAGE.md`, the ADRs, `GLOSSARY.md`, `CLAUDE.md`,
   `docs/`): report what the change makes untrue and the documenter fixes it.
-- Never edit `src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt` (the organisers'
-  contract).
-- Files in `src/main/kotlin/jd/mg/ships/bot/` import only `jd.mg.ships.tournament.api.*`
-  and the Kotlin standard library (guarded by `BotBoundaryTest`).
-- Bot methods never throw and answer well below the 500 ms move time limit.
-- Every run plays one game and writes one log; the log format follows
-  `src/test/resources/sample-ships-game.log`.
-- If the change contradicts an ADR in `docs/adr/`, stop and report it instead of coding around it.
-- Change only what was asked. Remove code your change makes dead.
+
+## Build
+
 - After the change run `./gradlew build`, then `./gradlew --stop`.
-- Report: changed files, one line per file on what changed, build result (green or red), and
-  which docs may need an update.
+
+## Report
+
+- Changed files, one line per file on what changed, build result (green or red), and which
+  docs may need an update.

@@ -31,7 +31,7 @@ under `src/test/kotlin/jd/mg/ships/`, the sample log in `src/test/resources/`.
 - `bot`: the tournament bot: `ProbabilityBot`, `TargetingMap`, `FleetPlanner`; uses only
   `tournament.api` and the Kotlin standard library.
 - `app`: `Main.kt`, plays one game and writes one log.
-- Shared test helpers are `internal` test files: `src/test/kotlin/jd/mg/ships/game/`
+- Shared test helpers are test files: `src/test/kotlin/jd/mg/ships/game/`
   (`TestClock.kt`, `FleetChecks.kt`, `RecordingListener.kt`, `RefereeChecks.kt`,
   `ScriptedBot.kt`, `TestFleets.kt`, `SlowCalls.kt`) and `src/test/kotlin/jd/mg/ships/bot/`
   (`RandomBot.kt`, `TimedBot.kt`, `SunkNeighbourGuard.kt`).
@@ -44,7 +44,7 @@ under `src/test/kotlin/jd/mg/ships/`, the sample log in `src/test/resources/`.
   Kotlin standard library; `BotBoundaryTest` enforces it, so an import of `jd.mg.ships.game`
   fails `./gradlew build`.
 - `ProbabilityBot` keeps a public no-argument constructor; its methods never throw.
-- Every bot call answers well below the 500 ms move time limit.
+- Every bot call answers well below the 500 ms move time limit (`Rules.MOVE_TIME_LIMIT`).
 - Every run plays exactly one game and writes exactly one `ships-game-yyyyMMdd-HHmmss.log`;
   the log format follows `src/test/resources/sample-ships-game.log`.
 - ktlint (style `intellij_idea`, max line length 100, see `.editorconfig`) and detekt (defaults
@@ -56,14 +56,16 @@ under `src/test/kotlin/jd/mg/ships/`, the sample log in `src/test/resources/`.
 
 ## Before changing code
 
-- Read `GLOSSARY.md`, every file in `docs/adr/` and `docs/agents/readability.md`.
+- Read `GLOSSARY.md`, every file in `docs/adr/` and the rule files listed in
+  `docs/agents/README.md`: `readability.md`, `engine-rules.md` (production code),
+  `testing-rules.md` (tests) and `docs-rules.md` (documentation).
 - Use the glossary terms in code, tests, comments and reports.
 - If a change contradicts an ADR, stop and flag it; do not silently work around the ADR.
 - Keep `README.md` true: the copy list of bot files, the rules and the project layout.
 
 ## Agents (`.claude/agents/`)
 
-Four roles:
+Four roles; the files in `.claude/agents/` are edited only by the project owner.
 
 - `coder`: changes production code in `src/main` and the build configuration
   (`build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `.editorconfig`, `config/`,

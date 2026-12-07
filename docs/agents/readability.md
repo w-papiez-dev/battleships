@@ -3,10 +3,8 @@
 The team reads Kotlin with a Java background. The code is idiomatic Kotlin, but with braces on
 separate lines: no one-liners, every `{ }` body is split over its own lines. The rules apply to
 every `.kt` file in `src/` except the contract `src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt`.
-A line has at most 100 characters (`.editorconfig` for ktlint, `MaxLineLength` in
-`config/detekt/detekt.yml` for detekt; both fail the build). When a rule below makes detekt
-report a finding, suppress it with `@Suppress` on that declaration and a comment naming the ADR,
-for example `@Suppress("ReturnCount") // ADR 05: ...`; never suppress a whole file.
+The line length limit and the `@Suppress` rule for detekt findings are in `CLAUDE.md`, "Hard
+constraints"; for example `@Suppress("ReturnCount") // ADR 05: ...`; never suppress a whole file.
 
 ## 1. Every branch and every body is a block in braces on separate lines
 
@@ -220,9 +218,7 @@ val size = remainingSizes.maxOrNull() ?: FLEET_SIZES.last()
   (`val x = if (...) { ... } else { ... }`), instead of `val x: T` assigned in branches.
 - `val` instead of `var`; read-only collections outside a class
   (`private val _items` + `val items: List<T>`).
-- `when (subject)` without `else` on enums and `sealed` types, so the compiler checks every case.
 - `repeat(n) { }` instead of a loop with an unused variable; `kotlin.time.Duration`
   (`500.milliseconds`).
-- `require` / `check` / `checkNotNull` for input and state conditions; `internal` / `private`
-  where nothing outside uses it; no `lateinit` when the value can be passed to the constructor.
-- Tests: `assertContains`, named constants instead of magic numbers, randomness always seeded.
+- `require` / `check` / `checkNotNull` for input and state conditions; no `lateinit` when the
+  value can be passed to the constructor.

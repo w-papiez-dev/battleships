@@ -16,8 +16,8 @@
 - **Wiedza projektu jest w repozytorium.** Agenci przed pracą czytają `CLAUDE.md`, decyzje
   w `docs/adr/` i słownik `GLOSSARY.md`.
 - **Po przeglądzie sam czytam wyniki reviewera.** Każdą uwagę zamieniam w poprawkę i w regułę
-  dla roli, która ją przeoczyła (jej plik w `.claude/agents/` albo `docs/agents/readability.md`),
-  żeby ten sam błąd nie wrócił. Część reguł pilnuje build: ktlint, detekt i testy.
+  w `docs/agents/` (spis w `docs/agents/README.md` mówi, która rola czyta który plik), żeby ten sam
+  błąd nie wrócił. Część reguł pilnuje build: ktlint, detekt i testy.
 
 ## Przykład 1: przypadek brzegowy, którego nie obejmowały testy
 

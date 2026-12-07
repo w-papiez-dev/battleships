@@ -9,7 +9,7 @@ import jd.mg.ships.tournament.api.Shot
  * Test bot: places ships as [place] says (by default [fleet] in order), shoots wherever [shoot]
  * says, records every shot result and then hands it to [afterResult].
  */
-class ScriptedBot(
+internal class ScriptedBot(
     private val fleet: List<ShipPlacement> = FIXED_FLEET,
     private val place: (List<ShipPlacement>) -> ShipPlacement = { ownFleet ->
         fleet[ownFleet.size]
@@ -53,7 +53,7 @@ class ScriptedBot(
  * Shoots the enemy's ship cells first (it knows [FIXED_FLEET]), so it wins in the minimum
  * number of shots; [afterResult] runs after every recorded result.
  */
-fun sniper(
+internal fun sniper(
     afterResult: (Shot) -> Unit = { _ ->
         // Accepts every result silently.
     },

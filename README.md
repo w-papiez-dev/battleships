@@ -140,6 +140,8 @@ src/test/resources/            przykładowy log partii
 
 - `CLAUDE.md`: opis projektu, polecenia, twarde ograniczenia i przepływ pracy agentów.
 - `.claude/agents/`: cztery role agentów Claude Code (coder, tester, documenter, reviewer).
-- `docs/agents/readability.md`: reguły czytelności kodu Kotlina.
+- `docs/agents/README.md`: punkt wejścia do reguł dla agentów w `docs/agents/`: czytelności
+  kodu Kotlina (`readability.md`), kodu produkcyjnego (`engine-rules.md`), testów
+  (`testing-rules.md`) i dokumentacji (`docs-rules.md`).
 - `docs/adr/`: zapisy decyzji architektonicznych (ADR) z kontekstem i konsekwencjami.
 - `GLOSSARY.md`: słownik pojęć domeny używanych w kodzie i testach.
