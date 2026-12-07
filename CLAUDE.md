@@ -57,8 +57,9 @@ under `src/test/kotlin/jd/mg/ships/`, the sample log in `src/test/resources/`.
 ## Before changing code
 
 - Read `GLOSSARY.md`, every file in `docs/adr/` and the rule files listed in
-  `docs/agents/README.md`: `readability.md`, `engine-rules.md` (production code),
-  `testing-rules.md` (tests) and `docs-rules.md` (documentation).
+  `docs/agents/README.md`: `readability.md` (the Java-like Kotlin style of ADR 10),
+  `engine-rules.md` (production code), `testing-rules.md` (tests) and `docs-rules.md`
+  (documentation).
 - Use the glossary terms in code, tests, comments and reports.
 - If a change contradicts an ADR, stop and flag it; do not silently work around the ADR.
 - Keep `README.md` true: the copy list of bot files, the rules and the project layout.

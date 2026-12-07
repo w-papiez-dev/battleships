@@ -74,15 +74,18 @@ class FleetValidatorTest {
 
     @Test
     fun `rejects a fleet with the wrong composition`() {
-        assertEquals(WRONG_COMPOSITION, fleetProblem(FIXED_FLEET.drop(1)))
-        val twoCarriers = FIXED_FLEET.dropLast(1) + ShipPlacement(5, Position(4, 9), HORIZONTAL)
+        val withoutCarrier: List<ShipPlacement> = FIXED_FLEET.subList(1, FIXED_FLEET.size)
+        assertEquals(WRONG_COMPOSITION, fleetProblem(withoutCarrier))
+        val twoCarriers: List<ShipPlacement> =
+            replaceLastShip(ShipPlacement(5, Position(4, 9), HORIZONTAL))
         assertEquals(WRONG_COMPOSITION, fleetProblem(twoCarriers))
     }
 
     @Test
     fun `rejects a fleet of the right composition with touching ships`() {
-        val touching = FIXED_FLEET.dropLast(1) + ShipPlacement(2, Position(0, 1), HORIZONTAL)
-        val expected = "${touching.last()}: ${PlacementViolation.TOUCHES_EDGE}"
+        val touching: List<ShipPlacement> =
+            replaceLastShip(ShipPlacement(2, Position(0, 1), HORIZONTAL))
+        val expected: String = "${touching[touching.size - 1]}: ${PlacementViolation.TOUCHES_EDGE}"
         assertEquals(expected, fleetProblem(touching))
     }
 
@@ -90,7 +93,17 @@ class FleetValidatorTest {
     fun `lists remaining sizes largest first`() {
         assertEquals(
             listOf(4, 3, 3, 3, 2, 2, 2, 2),
-            FleetValidator.remainingSizes(FIXED_FLEET.take(2)),
+            FleetValidator.remainingSizes(FIXED_FLEET.subList(0, 2)),
         )
+    }
+
+    /** [FIXED_FLEET] with its last ship replaced by [replacement]. */
+    private fun replaceLastShip(replacement: ShipPlacement): List<ShipPlacement> {
+        val fleet: MutableList<ShipPlacement> = mutableListOf()
+        for (index in 0 until FIXED_FLEET.size - 1) {
+            fleet.add(FIXED_FLEET[index])
+        }
+        fleet.add(replacement)
+        return fleet
     }
 }

@@ -20,8 +20,12 @@ internal fun refereeCheckShip(
     candidate: ShipPlacement,
     remainingSizes: List<Int>,
 ): String? {
-    val violation = FleetValidator.checkShip(accepted, candidate, remainingSizes)
-    return violation?.name
+    val violation: PlacementViolation? =
+        FleetValidator.checkShip(accepted, candidate, remainingSizes)
+    if (violation == null) {
+        return null
+    }
+    return violation.name
 }
 
 /** Every board cell by the engine's geometry, row by row from the top left. */

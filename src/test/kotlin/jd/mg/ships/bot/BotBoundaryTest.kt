@@ -2,6 +2,7 @@ package jd.mg.ships.bot
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.stream.Stream
 import kotlin.io.path.extension
 import kotlin.io.path.name
 import kotlin.io.path.readLines
@@ -38,67 +39,87 @@ class BotBoundaryTest {
     @Test
     fun `bot code uses only the tournament contract and the Kotlin standard library`() {
         // given
-        val files = botSourceFiles()
+        val files: List<Path> = botSourceFiles()
         assertTrue(files.isNotEmpty(), "no files of package $botPackage under $mainSources")
 
         // when
-        val forbidden = mutableListOf<String>()
+        val forbidden: MutableList<String> = mutableListOf()
         for (file in files) {
-            for (line in file.readLines()) {
-                val trimmed = line.trim()
-                if (trimmed.startsWith("package ")) {
-                    continue
-                }
-                if (trimmed.startsWith("import ") && !isAllowedImport(trimmed)) {
-                    forbidden.add("${file.name}: $trimmed")
-                }
-                forbidden.addAll(outsideReferences(file.name, line))
-            }
+            forbidden.addAll(forbiddenLines(file))
         }
 
         // then
         assertEquals(emptyList(), forbidden, "bot code must not reach outside its boundary")
     }
 
-    private fun botSourceFiles(): List<Path> {
-        Files.walk(mainSources).use { paths ->
-            val files = paths.filter { path ->
-                path.extension == "kt" && isInBotPackage(path)
+    /** Every import and project reference of [file] outside the bot's boundary. */
+    private fun forbiddenLines(file: Path): List<String> {
+        val forbidden: MutableList<String> = mutableListOf()
+        for (line in file.readLines()) {
+            val trimmed: String = line.trim()
+            if (trimmed.startsWith("package ")) {
+                continue
             }
-            return files.toList()
+            if (trimmed.startsWith("import ") && !isAllowedImport(trimmed)) {
+                forbidden.add("${file.name}: $trimmed")
+            }
+            forbidden.addAll(outsideReferences(file.name, line))
+        }
+        return forbidden
+    }
+
+    private fun botSourceFiles(): List<Path> {
+        val paths: Stream<Path> = Files.walk(mainSources)
+        try {
+            val files: MutableList<Path> = mutableListOf()
+            for (path in paths.iterator()) {
+                if (path.extension == "kt" && isInBotPackage(path)) {
+                    files.add(path)
+                }
+            }
+            return files
+        } finally {
+            paths.close()
         }
     }
 
     private fun isInBotPackage(file: Path): Boolean {
-        val packageLine = file.readLines().firstOrNull { line ->
-            line.trim().startsWith("package ")
+        for (line in file.readLines()) {
+            val trimmed: String = line.trim()
+            if (trimmed.startsWith("package ")) {
+                val packageName: String = trimmed.removePrefix("package ").trim()
+                return packageName == botPackage || packageName.startsWith("$botPackage.")
+            }
         }
-        if (packageLine == null) {
-            return false
-        }
-        val packageName = packageLine.trim().removePrefix("package ").trim()
-        return packageName == botPackage || packageName.startsWith("$botPackage.")
+        return false
     }
 
     private fun outsideReferences(fileName: String, line: String): List<String> {
-        val outside = projectReference.findAll(line).filter { match ->
-            !isAllowedReference(match.groupValues[1] + ".")
+        val outside: MutableList<String> = mutableListOf()
+        for (match in projectReference.findAll(line)) {
+            if (!isAllowedReference(match.groupValues[1] + ".")) {
+                outside.add("$fileName: ${match.value}")
+            }
         }
-        return outside.map { match ->
-            "$fileName: ${match.value}"
-        }.toList()
+        return outside
     }
 
     private fun isAllowedReference(referenced: String): Boolean {
-        return allowedReferencePrefixes.any { prefix ->
-            referenced.startsWith(prefix)
+        for (prefix in allowedReferencePrefixes) {
+            if (referenced.startsWith(prefix)) {
+                return true
+            }
         }
+        return false
     }
 
     private fun isAllowedImport(importLine: String): Boolean {
-        val imported = importLine.removePrefix("import ").trim()
-        return allowedImportPrefixes.any { prefix ->
-            imported.startsWith(prefix)
+        val imported: String = importLine.removePrefix("import ").trim()
+        for (prefix in allowedImportPrefixes) {
+            if (imported.startsWith(prefix)) {
+                return true
+            }
         }
+        return false
     }
 }

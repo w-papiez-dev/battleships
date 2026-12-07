@@ -12,7 +12,7 @@ import kotlin.time.Duration
  * until a fleet is sunk or a player forfeits (three invalid moves in a row, or a move over the
  * time limit). A Game is single-use: [play] runs once.
  */
-@Suppress("TooManyFunctions") // ADR 05: readability rule 5 keeps functions short.
+@Suppress("TooManyFunctions") // ADR 10: readability rule 5 keeps functions short
 internal class Game(
     player1: Bot,
     player2: Bot,
@@ -38,12 +38,14 @@ internal class Game(
             "This game was already played; create a new Game"
         }
         started = true
-        val timers = PlayerId.entries.associateWith { id ->
-            MoveTimer(moveTimeLimit, "bot-$id")
+        val timers: MutableMap<PlayerId, MoveTimer> = mutableMapOf()
+        for (id in PlayerId.entries) {
+            timers[id] = MoveTimer(moveTimeLimit, "bot-$id")
         }
         try {
-            val seats = PlayerId.entries.associateWith { id ->
-                Seat(id, bots.getValue(id), timers.getValue(id))
+            val seats: MutableMap<PlayerId, Seat> = mutableMapOf()
+            for (id in PlayerId.entries) {
+                seats[id] = Seat(id, bots.getValue(id), timers.getValue(id))
             }
             return playPhases(seats)
         } finally {
@@ -55,24 +57,25 @@ internal class Game(
 
     private fun playPhases(seats: Map<PlayerId, Seat>): GameResult {
         for (seat in seats.values) {
-            val forfeitReason = placeFleet(seat)
+            val forfeitReason: EndReason? = placeFleet(seat)
             if (forfeitReason != null) {
                 return finish(seats, seat.id.opponent(), forfeitReason)
             }
         }
         // Oceans exist only once both fleets are complete, so the shooting phase cannot start
         // on a half-placed board.
-        val oceans = seats.mapValues { entry ->
-            Ocean(entry.value.fleet.toList())
+        val oceans: MutableMap<PlayerId, Ocean> = mutableMapOf()
+        for (seat in seats.values) {
+            oceans[seat.id] = Ocean(seat.fleet.toList())
         }
         return playShots(seats, oceans)
     }
 
     private fun playShots(seats: Map<PlayerId, Seat>, oceans: Map<PlayerId, Ocean>): GameResult {
-        var shooterId = drawFirstShooter()
+        var shooterId: PlayerId = drawFirstShooter()
         while (true) {
-            val shooter = seats.getValue(shooterId)
-            val endReason = takeShot(shooter, oceans.getValue(shooterId.opponent()))
+            val shooter: Seat = seats.getValue(shooterId)
+            val endReason: EndReason? = takeShot(shooter, oceans.getValue(shooterId.opponent()))
             if (endReason != null) {
                 return finish(seats, winnerFor(shooterId, endReason), endReason)
             }
@@ -81,22 +84,22 @@ internal class Game(
     }
 
     private fun drawFirstShooter(): PlayerId {
-        return if (random.nextBoolean()) {
-            PlayerId.PLAYER_1
+        if (random.nextBoolean()) {
+            return PlayerId.PLAYER_1
         } else {
-            PlayerId.PLAYER_2
+            return PlayerId.PLAYER_2
         }
     }
 
     /** Sinking the fleet wins for the shooter; any other ending is the shooter's forfeit. */
     private fun winnerFor(shooter: PlayerId, endReason: EndReason): PlayerId {
-        return when (endReason) {
+        when (endReason) {
             EndReason.FLEET_SUNK -> {
-                shooter
+                return shooter
             }
 
             EndReason.TOO_MANY_INVALID_MOVES, EndReason.MOVE_TIMEOUT -> {
-                shooter.opponent()
+                return shooter.opponent()
             }
         }
     }
@@ -105,12 +108,12 @@ internal class Game(
      * Returns the forfeit reason when the bot fails to place its fleet,
      * null when the fleet is complete.
      */
-    @Suppress("ReturnCount") // ADR 05: each way out of the move loop is a plain `return`.
+    @Suppress("ReturnCount") // ADR 10: plain return in each branch
     private fun placeFleet(seat: Seat): EndReason? {
         while (seat.fleet.size < Rules.FLEET_SIZES.size) {
-            val remaining = FleetValidator.remainingSizes(seat.fleet)
-            val accepted = seat.fleet.toList()
-            val outcome = seat.timer.call {
+            val remaining: List<Int> = FleetValidator.remainingSizes(seat.fleet)
+            val accepted: List<ShipPlacement> = seat.fleet.toList()
+            val outcome: MoveOutcome<ShipPlacement> = seat.timer.call {
                 seat.bot.placeShip(accepted, remaining)
             }
             when (outcome) {
@@ -139,7 +142,7 @@ internal class Game(
         remaining: List<Int>,
         ship: ShipPlacement,
     ) {
-        val violation = FleetValidator.checkShip(accepted, ship, remaining)
+        val violation: PlacementViolation? = FleetValidator.checkShip(accepted, ship, remaining)
         if (violation != null) {
             registerInvalid(seat, "placement $ship rejected: $violation")
             return
@@ -152,11 +155,11 @@ internal class Game(
     /**
      * Lets [shooter] shoot until it makes a valid shot; returns a reason when this ends the game.
      */
-    @Suppress("ReturnCount") // ADR 05: each way out of the move loop is a plain `return`.
+    @Suppress("ReturnCount") // ADR 10: plain return in each branch
     private fun takeShot(shooter: Seat, ocean: Ocean): EndReason? {
         while (true) {
-            val available = ocean.availableTargets()
-            val outcome = shooter.timer.call {
+            val available: List<Position> = ocean.availableTargets()
+            val outcome: MoveOutcome<Position> = shooter.timer.call {
                 shooter.bot.chooseShot(available)
             }
             when (outcome) {
@@ -169,7 +172,7 @@ internal class Game(
                 }
 
                 is MoveOutcome.Completed -> {
-                    val position = outcome.value
+                    val position: Position = outcome.value
                     if (ocean.canBeShot(position)) {
                         return fireShot(shooter, ocean, position)
                     }
@@ -187,11 +190,11 @@ internal class Game(
      * returns a reason when this ends the game.
      */
     private fun fireShot(shooter: Seat, ocean: Ocean, position: Position): EndReason? {
-        val shot = ocean.receiveShot(position)
+        val shot: Shot = ocean.receiveShot(position)
         shooter.invalidStreak = 0
         shooter.shots++
         listener.onShot(shooter.id, shot)
-        val notificationEnd = notifyShotResult(shooter, shot)
+        val notificationEnd: EndReason? = notifyShotResult(shooter, shot)
         // The sinking shot has already won: a slow or failing onShotResult afterwards cannot
         // turn that win into a forfeit.
         if (ocean.allSunk()) {
@@ -205,23 +208,25 @@ internal class Game(
      * and does not undo the valid shot, so it is only reported, never counted as invalid.
      */
     private fun notifyShotResult(shooter: Seat, shot: Shot): EndReason? {
-        val notification = shooter.timer.call {
+        val notification: MoveOutcome<Unit> = shooter.timer.call {
             shooter.bot.onShotResult(shot)
         }
-        return when (notification) {
+        val endReason: EndReason?
+        when (notification) {
             MoveOutcome.TimedOut -> {
-                EndReason.MOVE_TIMEOUT
+                endReason = EndReason.MOVE_TIMEOUT
             }
 
             is MoveOutcome.Failed -> {
                 listener.onShotResultFailed(shooter.id, notification.error)
-                null
+                endReason = null
             }
 
             is MoveOutcome.Completed -> {
-                null
+                endReason = null
             }
         }
+        return endReason
     }
 
     private fun finish(
@@ -229,11 +234,18 @@ internal class Game(
         winner: PlayerId,
         reason: EndReason,
     ): GameResult {
-        val shots = seats.mapValues { it.value.shots }
-        val fleets = seats.mapValues { entry ->
-            entry.value.fleet.toList()
+        val shots: MutableMap<PlayerId, Int> = mutableMapOf()
+        val fleets: MutableMap<PlayerId, List<ShipPlacement>> = mutableMapOf()
+        for (seat in seats.values) {
+            shots[seat.id] = seat.shots
+            fleets[seat.id] = seat.fleet.toList()
         }
-        val result = GameResult(winner = winner, reason = reason, shots = shots, fleets = fleets)
+        val result: GameResult = GameResult(
+            winner = winner,
+            reason = reason,
+            shots = shots,
+            fleets = fleets,
+        )
         listener.onGameOver(result)
         return result
     }

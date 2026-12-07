@@ -15,14 +15,13 @@ internal class RandomBot(private val random: Random) : Bot {
         ownFleet: List<ShipPlacement>,
         remainingShipSizes: List<Int>,
     ): ShipPlacement {
-        val size = remainingShipSizes.max()
-        val layout = planner.completeLayout(ownFleet, remainingShipSizes)
+        val size: Int = remainingShipSizes.max()
+        val layout: List<ShipPlacement>? = planner.completeLayout(ownFleet, remainingShipSizes)
         if (layout != null) {
-            val nextShip = layout.firstOrNull { ship ->
-                ship !in ownFleet && ship.size == size
-            }
-            if (nextShip != null) {
-                return nextShip
+            for (ship in layout) {
+                if (!ownFleet.contains(ship) && ship.size == size) {
+                    return ship
+                }
             }
         }
         return planner.legalPlacements(ownFleet, size).random(random)

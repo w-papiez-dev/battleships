@@ -10,7 +10,7 @@ class GeometryTest {
 
     @Test
     fun `cells on the last row and column are on the board, one step beyond is not`() {
-        val last = Rules.BOARD_SIZE - 1
+        val last: Int = Rules.BOARD_SIZE - 1
         assertTrue(Position(0, 0).isOnBoard())
         assertTrue(Position(last, last).isOnBoard())
         for (outside in offBoard()) {

@@ -4,6 +4,7 @@ import jd.mg.ships.game.testClock
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.stream.Stream
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
@@ -22,15 +23,15 @@ class MainTest {
 
     @Test
     fun `one game writes one complete log file`() {
-        inTempDirectory { directory ->
-            val log = playOneGame(directory, testClock(), Random(GAME_SEED))
+        inTempDirectory { directory: Path ->
+            val log: Path = playOneGame(directory, testClock(), Random(GAME_SEED))
             assertEquals(LOG_NAME, log.fileName.toString())
-            val fileCount = Files.list(directory).use { files ->
-                files.count()
-            }
-            assertEquals(1, fileCount)
-            val hasGameOver = log.readLines().any { line ->
-                line.startsWith("09:05:07.000 game-over: result=")
+            assertEquals(1L, countFiles(directory))
+            var hasGameOver: Boolean = false
+            for (line in log.readLines()) {
+                if (line.startsWith("09:05:07.000 game-over: result=")) {
+                    hasGameOver = true
+                }
             }
             assertTrue(hasGameOver)
         }
@@ -38,10 +39,10 @@ class MainTest {
 
     @Test
     fun `the same seed replays the same game`() {
-        inTempDirectory { first ->
-            inTempDirectory { second ->
-                val firstLog = playOneGame(first, testClock(), Random(GAME_SEED))
-                val secondLog = playOneGame(second, testClock(), Random(GAME_SEED))
+        inTempDirectory { first: Path ->
+            inTempDirectory { second: Path ->
+                val firstLog: Path = playOneGame(first, testClock(), Random(GAME_SEED))
+                val secondLog: Path = playOneGame(second, testClock(), Random(GAME_SEED))
                 assertEquals(firstLog.readText(), secondLog.readText())
             }
         }
@@ -49,9 +50,9 @@ class MainTest {
 
     @Test
     fun `refuses to overwrite an existing log`() {
-        inTempDirectory { directory ->
+        inTempDirectory { directory: Path ->
             // given
-            val existing = directory.resolve(LOG_NAME)
+            val existing: Path = directory.resolve(LOG_NAME)
             existing.writeText(EARLIER_LOG)
 
             // when
@@ -64,8 +65,17 @@ class MainTest {
         }
     }
 
+    private fun countFiles(directory: Path): Long {
+        val files: Stream<Path> = Files.list(directory)
+        try {
+            return files.count()
+        } finally {
+            files.close()
+        }
+    }
+
     private fun inTempDirectory(action: (Path) -> Unit) {
-        val directory = createTempDirectory("battleships")
+        val directory: Path = createTempDirectory("battleships")
         try {
             action(directory)
         } finally {
@@ -74,8 +84,8 @@ class MainTest {
     }
 
     private companion object {
-        const val GAME_SEED: Int = 2026
-        const val LOG_NAME: String = "ships-game-20261203-090507.log"
-        const val EARLIER_LOG: String = "a log from an earlier run\n"
+        private const val GAME_SEED: Int = 2026
+        private const val LOG_NAME: String = "ships-game-20261203-090507.log"
+        private const val EARLIER_LOG: String = "a log from an earlier run\n"
     }
 }

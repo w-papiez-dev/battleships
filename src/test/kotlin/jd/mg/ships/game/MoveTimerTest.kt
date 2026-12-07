@@ -12,42 +12,56 @@ class MoveTimerTest {
 
     @Test
     fun `returns the value of a call within the limit`() {
-        MoveTimer(GENEROUS_LIMIT, "test-bot").use { timer ->
-            assertEquals(MoveOutcome.Completed(ANSWER), timer.call { ANSWER })
+        val timer: MoveTimer = MoveTimer(GENEROUS_LIMIT, "test-bot")
+        try {
+            val outcome: MoveOutcome<Int> = timer.call {
+                ANSWER
+            }
+            assertEquals(MoveOutcome.Completed(ANSWER), outcome)
+        } finally {
+            timer.close()
         }
     }
 
     @Test
     fun `returns the exception of a failing call`() {
-        MoveTimer(GENEROUS_LIMIT, "test-bot").use { timer ->
-            val outcome = timer.call {
-                error("bot bug")
+        val timer: MoveTimer = MoveTimer(GENEROUS_LIMIT, "test-bot")
+        try {
+            val outcome: MoveOutcome<Int> = timer.call {
+                throw IllegalStateException("bot bug")
             }
             assertIs<MoveOutcome.Failed>(outcome)
             assertIs<IllegalStateException>(outcome.error)
+        } finally {
+            timer.close()
         }
     }
 
     @Test
     fun `is spent after a timeout`() {
         // given
-        MoveTimer(SHORT_LIMIT, "test-bot").use { timer ->
+        val timer: MoveTimer = MoveTimer(SHORT_LIMIT, "test-bot")
+        try {
             // when
-            val outcome = timer.call {
+            val outcome: MoveOutcome<Unit> = timer.call {
                 sleepUntilInterrupted()
             }
 
             // then
             assertEquals(MoveOutcome.TimedOut, outcome)
             assertFailsWith<IllegalStateException> {
-                timer.call { ANSWER }
+                timer.call {
+                    ANSWER
+                }
             }
+        } finally {
+            timer.close()
         }
     }
 
     private companion object {
-        const val ANSWER: Int = 42
-        val GENEROUS_LIMIT: Duration = 5_000.milliseconds
-        val SHORT_LIMIT: Duration = 250.milliseconds
+        private const val ANSWER: Int = 42
+        private val GENEROUS_LIMIT: Duration = 5_000.milliseconds
+        private val SHORT_LIMIT: Duration = 250.milliseconds
     }
 }

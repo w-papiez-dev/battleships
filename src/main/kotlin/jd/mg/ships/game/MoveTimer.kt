@@ -15,14 +15,15 @@ import kotlin.time.Duration
  * worker thread, so a later call would queue behind it and time out for the wrong reason.
  */
 internal class MoveTimer(private val limit: Duration, threadName: String) : AutoCloseable {
-    private val executor: ExecutorService = Executors.newSingleThreadExecutor { task ->
-        val thread = Thread(task, threadName)
+    private val executor: ExecutorService = Executors.newSingleThreadExecutor { task: Runnable ->
+        val thread: Thread = Thread(task, threadName)
         thread.isDaemon = true
         thread
     }
     private var spent: Boolean = false
 
     /** Runs [action] on the bot thread and waits at most [limit] for it. */
+    @Suppress("ReturnCount") // ADR 10: plain return in each branch
     fun <T> call(action: () -> T): MoveOutcome<T> {
         check(!spent) {
             "MoveTimer cannot be reused after a timeout"
@@ -30,14 +31,19 @@ internal class MoveTimer(private val limit: Duration, threadName: String) : Auto
         val future: Future<T> = executor.submit<T> {
             action()
         }
-        return try {
-            MoveOutcome.Completed(future.get(limit.inWholeNanoseconds, TimeUnit.NANOSECONDS))
+        try {
+            val value: T = future.get(limit.inWholeNanoseconds, TimeUnit.NANOSECONDS)
+            return MoveOutcome.Completed(value)
         } catch (_: TimeoutException) {
             future.cancel(true)
             spent = true
-            MoveOutcome.TimedOut
+            return MoveOutcome.TimedOut
         } catch (exception: ExecutionException) {
-            MoveOutcome.Failed(exception.cause ?: exception)
+            val cause: Throwable? = exception.cause
+            if (cause != null) {
+                return MoveOutcome.Failed(cause)
+            }
+            return MoveOutcome.Failed(exception)
         }
     }
 

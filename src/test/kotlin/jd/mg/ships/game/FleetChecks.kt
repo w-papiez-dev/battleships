@@ -10,20 +10,23 @@ internal const val WRONG_COMPOSITION: String = "wrong fleet composition"
  * first ship the engine would reject with its violation. Ships are checked in fleet order.
  */
 internal fun fleetProblem(fleet: List<ShipPlacement>): String? {
-    val fleetSizes = fleet.map { it.size }.sorted()
-    return if (fleetSizes != Rules.FLEET_SIZES.sorted()) {
-        WRONG_COMPOSITION
-    } else {
-        firstRejectedShip(fleet)
+    val fleetSizes: MutableList<Int> = mutableListOf()
+    for (ship in fleet) {
+        fleetSizes.add(ship.size)
     }
+    fleetSizes.sort()
+    if (fleetSizes != Rules.FLEET_SIZES.sorted()) {
+        return WRONG_COMPOSITION
+    }
+    return firstRejectedShip(fleet)
 }
 
 /** Null when the engine accepts every ship of [fleet] in order, otherwise the first rejection. */
 private fun firstRejectedShip(fleet: List<ShipPlacement>): String? {
-    val accepted = mutableListOf<ShipPlacement>()
+    val accepted: MutableList<ShipPlacement> = mutableListOf()
     for (ship in fleet) {
-        val remaining = FleetValidator.remainingSizes(accepted)
-        val violation = FleetValidator.checkShip(accepted, ship, remaining)
+        val remaining: List<Int> = FleetValidator.remainingSizes(accepted)
+        val violation: PlacementViolation? = FleetValidator.checkShip(accepted, ship, remaining)
         if (violation != null) {
             return "$ship: $violation"
         }

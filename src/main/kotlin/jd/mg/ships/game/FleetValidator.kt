@@ -12,43 +12,40 @@ internal object FleetValidator {
         candidate: ShipPlacement,
         remainingSizes: List<Int>,
     ): PlacementViolation? {
-        val cells = candidate.cells()
-        val leavesBoard = cells.any { cell ->
-            !cell.isOnBoard()
-        }
-        val taken = takenCells(accepted)
-        val overlaps = cells.any { cell ->
-            cell in taken
-        }
-        val touchesEdge = cells.any { cell ->
-            touchesTaken(cell, taken)
-        }
-        return when {
-            candidate.size !in remainingSizes -> {
-                PlacementViolation.SIZE_NOT_REMAINING
+        val cells: List<Position> = candidate.cells()
+        val taken: Set<Position> = takenCells(accepted)
+        var leavesBoard: Boolean = false
+        var overlaps: Boolean = false
+        var touchesEdge: Boolean = false
+        for (cell in cells) {
+            if (!cell.isOnBoard()) {
+                leavesBoard = true
             }
-
-            leavesBoard -> {
-                PlacementViolation.OUT_OF_BOUNDS
+            if (taken.contains(cell)) {
+                overlaps = true
             }
-
-            overlaps -> {
-                PlacementViolation.OVERLAP
-            }
-
-            touchesEdge -> {
-                PlacementViolation.TOUCHES_EDGE
-            }
-
-            else -> {
-                null
+            if (touchesTaken(cell, taken)) {
+                touchesEdge = true
             }
         }
+        val violation: PlacementViolation?
+        if (!remainingSizes.contains(candidate.size)) {
+            violation = PlacementViolation.SIZE_NOT_REMAINING
+        } else if (leavesBoard) {
+            violation = PlacementViolation.OUT_OF_BOUNDS
+        } else if (overlaps) {
+            violation = PlacementViolation.OVERLAP
+        } else if (touchesEdge) {
+            violation = PlacementViolation.TOUCHES_EDGE
+        } else {
+            violation = null
+        }
+        return violation
     }
 
     /** Sizes still to be placed, largest first. */
     fun remainingSizes(accepted: List<ShipPlacement>): List<Int> {
-        val remaining = Rules.FLEET_SIZES.toMutableList()
+        val remaining: MutableList<Int> = Rules.FLEET_SIZES.toMutableList()
         for (ship in accepted) {
             remaining.remove(ship.size)
         }
@@ -56,7 +53,7 @@ internal object FleetValidator {
     }
 
     private fun takenCells(accepted: List<ShipPlacement>): Set<Position> {
-        val taken = mutableSetOf<Position>()
+        val taken: MutableSet<Position> = mutableSetOf()
         for (ship in accepted) {
             taken.addAll(ship.cells())
         }
@@ -64,8 +61,11 @@ internal object FleetValidator {
     }
 
     private fun touchesTaken(cell: Position, taken: Set<Position>): Boolean {
-        return cell.edgeNeighbours().any { neighbour ->
-            neighbour in taken
+        for (neighbour in cell.edgeNeighbours()) {
+            if (taken.contains(neighbour)) {
+                return true
+            }
         }
+        return false
     }
 }

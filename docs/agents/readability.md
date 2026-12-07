@@ -1,47 +1,42 @@
 # Readability rules
 
-The team reads Kotlin with a Java background. The code is idiomatic Kotlin, but with braces on
+The team reads Kotlin with a Java background. The code is Java-like Kotlin (ADR 10): explicit
+types, classic loops, explicit null checks, `if`, `when` and `try` as statements, and braces on
 separate lines: no one-liners, every `{ }` body is split over its own lines. The rules apply to
 every `.kt` file in `src/` except the contract `src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt`.
 The line length limit and the `@Suppress` rule for detekt findings are in `CLAUDE.md`, "Hard
-constraints"; for example `@Suppress("ReturnCount") // ADR 05: ...`; never suppress a whole file.
+constraints"; for example `@Suppress("ReturnCount") // ADR 10: plain return in each branch`;
+never suppress a whole file.
 
 ## 1. Every branch and every body is a block in braces on separate lines
 
 Every `when` branch, `if`, `else`, lambda body and loop body stands in `{ }` on separate lines.
-A lambda that only reads one property (`{ it.size }`, `{ it.value.shots }`) may stay on one line.
 
 Wrong:
 
 ```kotlin
-when {
-    args.isEmpty() -> playOneGame(Path.of("."))
-    else -> exitProcess(2)
+when (shooter) {
+    PlayerId.PLAYER_1 -> kind = "shot"
+    PlayerId.PLAYER_2 -> kind = "enemy-shot"
 }
-val outcome = if (won) "won" else "lost"
-fleet.forEach { remaining.remove(it.size) }
+if (won) return PlayerId.PLAYER_1
 ```
 
 Right:
 
 ```kotlin
-when {
-    args.isEmpty() -> {
-        playOneGame(Path.of("."))
+when (shooter) {
+    PlayerId.PLAYER_1 -> {
+        kind = "shot"
     }
-    else -> {
-        exitProcess(2)
+
+    PlayerId.PLAYER_2 -> {
+        kind = "enemy-shot"
     }
 }
 
-val outcome = if (won) {
-    "won"
-} else {
-    "lost"
-}
-
-for (ship in fleet) {
-    remaining.remove(ship.size)
+if (won) {
+    return PlayerId.PLAYER_1
 }
 ```
 
@@ -53,72 +48,74 @@ disabled in `.editorconfig` because it would rewrite block bodies into expressio
 Wrong:
 
 ```kotlin
-fun allSunk(): Boolean = cellsLeft.all { it == 0 }
+fun canBeShot(position: Position): Boolean = position.isOnBoard() && !shotCells.contains(position)
 ```
 
 Right:
 
 ```kotlin
-fun allSunk(): Boolean {
-    return cellsLeft.all { cellCount ->
-        cellCount == 0
-    }
+fun canBeShot(position: Position): Boolean {
+    return position.isOnBoard() && !shotCells.contains(position)
 }
 ```
 
-## 3. No scope-function chains, short call chains
+## 3. Classic loops, no collection pipelines or scope functions
 
-No `let`, `also`, `apply`, `run`, `takeIf` chains and no `?.let { }`; use `if (x != null) { }`
-and named local variables instead. At most about two chained collection calls in one statement;
-split a longer chain into named `val`s.
+No `map`, `filter`, `flatMap`, `any`, `all`, `count`, `firstOrNull { }`, `associateWith`,
+`forEach`, `List(n) { }` or `Array(n) { }`; write a loop that fills a declared result.
+`IntArray(n)` and `LongArray(n)` take no lambda and are allowed: they start filled with zeros.
+No `let`, `also`, `apply`, `run`, `takeIf` and no `?.let { }`; use `if (x != null) { }` and
+named local variables.
 
 Wrong:
 
 ```kotlin
-shot.sunkShip?.let { ship ->
-    knownWater += ship.cells().flatMap { it.edgeNeighbours() }.filter { it !in cells }
+val bestCells = scored.filter { position ->
+    scores[index(position)] == bestScore
+}
+val targetMode = cells.any { cell ->
+    cell == Cell.HIT
 }
 ```
 
 Right:
 
 ```kotlin
-val sunkShip = shot.sunkShip
-if (sunkShip != null) {
-    val shipCells = sunkShip.cells()
-    val aroundShip = shipCells.flatMap { cell ->
-        cell.edgeNeighbours()
+val bestCells: MutableList<Position> = mutableListOf()
+for (position in scored) {
+    if (scores[index(position)] == bestScore) {
+        bestCells.add(position)
     }
-    knownWater += aroundShip.filter { cell ->
-        cell !in shipCells
+}
+
+var targetMode: Boolean = false
+for (cell in cells) {
+    if (cell == Cell.HIT) {
+        targetMode = true
     }
 }
 ```
 
-## 4. Explicit types on the public surface
+## 4. Explicit types everywhere
 
-Every non-`private` function declares its parameter types and return type; a property declares
-its type when the initializer does not make it obvious.
+Every function declares its parameter types and return type (Unit is not written); every local
+`val` and `var`, every property and every lambda parameter declares its type, even when the
+initializer makes it obvious.
 
 Wrong:
 
 ```kotlin
-override fun placeShip(ownFleet: List<ShipPlacement>, remainingShipSizes: List<Int>) =
-    fleet[ownFleet.size]
-val results = mutableListOf<Shot>()
+val shot = ocean.receiveShot(position)
+val timers = mutableMapOf<PlayerId, MoveTimer>()
+Executors.newSingleThreadExecutor { task ->
 ```
 
 Right:
 
 ```kotlin
-override fun placeShip(
-    ownFleet: List<ShipPlacement>,
-    remainingShipSizes: List<Int>,
-): ShipPlacement {
-    return fleet[ownFleet.size]
-}
-
-val results: MutableList<Shot> = mutableListOf()
+val shot: Shot = ocean.receiveShot(position)
+val timers: MutableMap<PlayerId, MoveTimer> = mutableMapOf()
+Executors.newSingleThreadExecutor { task: Runnable ->
 ```
 
 ## 5. One responsibility per file, short functions, real names
@@ -133,17 +130,13 @@ Wrong:
 ```kotlin
 // GameEvents.kt holds PlayerId, EndReason, GameResult and GameListener
 val r = Random(s)
-list.map { p -> p.size }
 ```
 
 Right:
 
 ```kotlin
 // PlayerId.kt, EndReason.kt, GameResult.kt, GameListener.kt: one type each
-val random = Random(seed)
-ships.map { ship ->
-    ship.size
-}
+val random: Random = Random(seed)
 ```
 
 ## 6. KDoc on every class and public function
@@ -154,7 +147,7 @@ backtick name; test classes and test helper classes still get a KDoc.
 Wrong:
 
 ```kotlin
-class Ocean(val ships: List<ShipPlacement>) {
+internal class Ocean(private val ships: List<ShipPlacement>) {
     fun allSunk(): Boolean {
 ```
 
@@ -162,7 +155,7 @@ Right:
 
 ```kotlin
 /** One player's board as seen by the opponent's shots. */
-class Ocean(val ships: List<ShipPlacement>) {
+internal class Ocean(private val ships: List<ShipPlacement>) {
 
     /** True when every cell of every ship has been hit. */
     fun allSunk(): Boolean {
@@ -170,55 +163,59 @@ class Ocean(val ships: List<ShipPlacement>) {
 
 ## 7. No clever operators
 
-No `?:` with `return` or `throw` inside an expression, no nested elvis, no `!!`. Write a plain
-`if`.
+No elvis `?:` at all, no `!!`; write an explicit null check. No `in` or `!in` outside a `for`
+header: call `contains` and compare bounds with `>=` and `<`.
 
 Wrong:
 
 ```kotlin
-val index = shipIndexAt[position] ?: return Shot(position, ShotResult.MISS)
-val target = nextToHit.randomOrNull(random)
-    ?: unknown.randomOrNull(random)
-    ?: available.random(random)
+val size = remainingSizes.maxOrNull() ?: FLEET_SIZES.last()
 val text = resource!!.readText()
+return x in 0 until BOARD_SIZE && previous !in ownFleet
 ```
 
 Right:
 
 ```kotlin
-val index = shipIndexAt[position]
-if (index == null) {
-    return Shot(position, ShotResult.MISS)
+val largestRemaining: Int? = remainingSizes.maxOrNull()
+val size: Int
+if (largestRemaining != null) {
+    size = largestRemaining
+} else {
+    size = FLEET_SIZES.last()
 }
 
-if (nextToHit.isNotEmpty()) {
-    return nextToHit.random(random)
-}
-if (unknown.isNotEmpty()) {
-    return unknown.random(random)
-}
-return available.random(random)
-
-val resource = javaClass.getResource("/sample.log")
+val resource: URL? = javaClass.getResource("/sample.log")
 if (resource == null) {
     fail("sample log missing")
 }
-val text = resource.readText()
+val text: String = resource.readText()
+
+return x >= 0 && x < BOARD_SIZE && !ownFleet.contains(previous)
 ```
 
-A plain elvis with a default value is allowed and preferred over `var` + `if (x != null)`:
+## 8. Java-like statements instead of Kotlin expression forms
 
-```kotlin
-val size = remainingSizes.maxOrNull() ?: FLEET_SIZES.last()
-```
-
-## 8. Kotlin idioms instead of Java habits
-
-- `if`, `when` and `try` as expressions when they produce a value
-  (`val x = if (...) { ... } else { ... }`), instead of `val x: T` assigned in branches.
-- `val` instead of `var`; read-only collections outside a class
+- `if`, `when` and `try` are statements, never expressions. When one yields a value, each
+  branch either returns it or assigns a `val` declared with its type before the statement
+  (`val outcome: String`, then `outcome = "won"` in each branch). `return if`, `return when`,
+  `= if`, `= when`, `= try` are not used.
+- Branches that only run statements need neither: `when (outcome)` in `Game.placeFleet` and
+  `Game.takeShot` returns in one branch and calls a function in the others.
+- A `when` without a subject becomes an `if` / `else if` chain; a `when (subject)` on an enum or
+  sealed type stays exhaustive, without `else` (`engine-rules.md`).
+- A loop that only counts is a `while` loop with a manual counter, not `repeat(n) { }`; a `for`
+  loop over a range whose variable is never read fails detekt's `UnusedVariable`.
+- `try` / `finally` closes a resource instead of `use { }`; in production code the exception of
+  the `try` stays the primary one and a failing `close()` is added to it as suppressed, as
+  `playOneGame` does.
+- `val` where a value is assigned once; `var` only for a value that changes (a counter, a flag,
+  a running result, the state of a class). Read-only collections outside a class
   (`private val _items` + `val items: List<T>`).
-- `repeat(n) { }` instead of a loop with an unused variable; `kotlin.time.Duration`
-  (`500.milliseconds`).
-- `require` / `check` / `checkNotNull` for input and state conditions; no `lateinit` when the
-  value can be passed to the constructor.
+- No redundant `public`: it is Kotlin's default. Every production declaration is `internal` or
+  `private` except what `engine-rules.md`, "Visibility" makes public; JUnit test classes stay
+  public, without the modifier.
+- Kept from the standard library: `require` / `check` / `checkNotNull` for input and state
+  conditions, `kotlin.time.Duration` (`500.milliseconds`), lambdas where an API takes a function
+  (`timer.call { }`, the message of `require`); no `lateinit` when the value can be passed to
+  the constructor.

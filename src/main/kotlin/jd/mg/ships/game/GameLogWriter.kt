@@ -23,32 +23,34 @@ internal class GameLogWriter(private val out: Appendable, private val clock: Clo
 
     /** Logs a shot as `shot` (player 1) or `enemy-shot` (player 2). */
     override fun onShot(shooter: PlayerId, shot: Shot) {
-        val kind = when (shooter) {
+        val kind: String
+        when (shooter) {
             PlayerId.PLAYER_1 -> {
-                "shot"
+                kind = "shot"
             }
 
             PlayerId.PLAYER_2 -> {
-                "enemy-shot"
+                kind = "enemy-shot"
             }
         }
-        val position = describe(shot.position.x, shot.position.y)
+        val position: String = describe(shot.position.x, shot.position.y)
         write("$kind: pos=$position result=${describeResult(shot)}")
     }
 
     /** Logs the outcome for player 1, then reveals the enemy fleet. */
     override fun onGameOver(result: GameResult) {
-        val outcome = when (result.winner) {
+        val outcome: String
+        when (result.winner) {
             PlayerId.PLAYER_1 -> {
-                "win"
+                outcome = "win"
             }
 
             PlayerId.PLAYER_2 -> {
-                "loss"
+                outcome = "loss"
             }
         }
-        val ownShots = result.shots.getValue(PlayerId.PLAYER_1)
-        val enemyShots = result.shots.getValue(PlayerId.PLAYER_2)
+        val ownShots: Int = result.shots.getValue(PlayerId.PLAYER_1)
+        val enemyShots: Int = result.shots.getValue(PlayerId.PLAYER_2)
         write("game-over: result=$outcome total-shots=$ownShots enemy-total-shots=$enemyShots")
         for (ship in result.fleets.getValue(PlayerId.PLAYER_2)) {
             write("enemy-ship: ${describe(ship)}")
@@ -56,18 +58,22 @@ internal class GameLogWriter(private val out: Appendable, private val clock: Clo
     }
 
     private fun write(line: String) {
-        val time = LocalDateTime.now(clock).format(TIME_FORMAT)
-        out.append(time).append(' ').append(line).append('\n')
+        val time: String = LocalDateTime.now(clock).format(TIME_FORMAT)
+        out.append(time)
+        out.append(' ')
+        out.append(line)
+        out.append('\n')
     }
 
     private fun describe(ship: ShipPlacement): String {
-        val direction = when (ship.direction) {
+        val direction: String
+        when (ship.direction) {
             Direction.HORIZONTAL -> {
-                "horizontal"
+                direction = "horizontal"
             }
 
             Direction.VERTICAL -> {
-                "vertical"
+                direction = "vertical"
             }
         }
         return "size=${ship.size} pos=${describe(ship.position.x, ship.position.y)} dir=$direction"
@@ -78,22 +84,24 @@ internal class GameLogWriter(private val out: Appendable, private val clock: Clo
     }
 
     private fun describeResult(shot: Shot): String {
-        return when (shot.result) {
+        val description: String
+        when (shot.result) {
             ShotResult.MISS -> {
-                "miss"
+                description = "miss"
             }
 
             ShotResult.HIT -> {
-                "hit"
+                description = "hit"
             }
 
             ShotResult.SUNK -> {
-                val sunkShip = checkNotNull(shot.sunkShip) {
+                val sunkShip: ShipPlacement = checkNotNull(shot.sunkShip) {
                     "SUNK shot at ${shot.position} carries no sunk ship"
                 }
-                "sunk ship-size=${sunkShip.size}"
+                description = "sunk ship-size=${sunkShip.size}"
             }
         }
+        return description
     }
 
     /** Formats shared by the log lines and the log file name. */
@@ -103,7 +111,7 @@ internal class GameLogWriter(private val out: Appendable, private val clock: Clo
 
         /** File name required by the task: `ships-game-yyyyMMdd-HHmmss.log`. */
         fun fileName(clock: Clock): String {
-            val stamp = LocalDateTime.now(clock).format(FILE_STAMP)
+            val stamp: String = LocalDateTime.now(clock).format(FILE_STAMP)
             return "ships-game-$stamp.log"
         }
     }

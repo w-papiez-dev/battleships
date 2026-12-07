@@ -4,26 +4,38 @@ import jd.mg.ships.game.refereeCells
 import jd.mg.ships.game.refereeEdgeNeighbours
 import jd.mg.ships.tournament.api.Bot
 import jd.mg.ships.tournament.api.Position
+import jd.mg.ships.tournament.api.ShipPlacement
 import jd.mg.ships.tournament.api.Shot
 
 /**
  * Wraps a bot and counts shots at cells next to an already sunk ship
  * while unknown cells were available.
  */
-internal class SunkNeighbourGuard(private val bot: Bot) : Bot by bot {
+internal class SunkNeighbourGuard(private val bot: Bot) : Bot {
     private val knownWater: MutableSet<Position> = mutableSetOf()
 
     /** Shots at known water taken while other cells were still open. */
     var violations: Int = 0
         private set
 
+    /** Delegates the placement unchanged. */
+    override fun placeShip(
+        ownFleet: List<ShipPlacement>,
+        remainingShipSizes: List<Int>,
+    ): ShipPlacement {
+        return bot.placeShip(ownFleet, remainingShipSizes)
+    }
+
     /** Delegates the shot and counts it when it hits known water although other cells were open. */
     override fun chooseShot(availablePositions: List<Position>): Position {
-        val shot = bot.chooseShot(availablePositions)
-        val hasAlternative = availablePositions.any { position ->
-            position !in knownWater
+        val shot: Position = bot.chooseShot(availablePositions)
+        var hasAlternative: Boolean = false
+        for (position in availablePositions) {
+            if (!knownWater.contains(position)) {
+                hasAlternative = true
+            }
         }
-        if (hasAlternative && shot in knownWater) {
+        if (hasAlternative && knownWater.contains(shot)) {
             violations++
         }
         return shot
@@ -31,16 +43,16 @@ internal class SunkNeighbourGuard(private val bot: Bot) : Bot by bot {
 
     /** Learns the water around every sunk ship, then delegates. */
     override fun onShotResult(shot: Shot) {
-        val sunkShip = shot.sunkShip
+        val sunkShip: ShipPlacement? = shot.sunkShip
         if (sunkShip != null) {
-            val shipCells = refereeCells(sunkShip)
-            val aroundShip = shipCells.flatMap { cell ->
-                refereeEdgeNeighbours(cell)
+            val shipCells: List<Position> = refereeCells(sunkShip)
+            for (cell in shipCells) {
+                for (neighbour in refereeEdgeNeighbours(cell)) {
+                    if (!shipCells.contains(neighbour)) {
+                        knownWater.add(neighbour)
+                    }
+                }
             }
-            val water = aroundShip.filter { cell ->
-                cell !in shipCells
-            }
-            knownWater.addAll(water)
         }
         bot.onShotResult(shot)
     }

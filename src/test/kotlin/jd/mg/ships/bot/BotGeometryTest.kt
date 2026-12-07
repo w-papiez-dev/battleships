@@ -17,12 +17,7 @@ import kotlin.test.assertEquals
 class BotGeometryTest {
 
     // One ring beyond the board, so the edges of both copies are compared too.
-    private val positionsAroundBoard: List<Position> =
-        (-1..Rules.BOARD_SIZE).flatMap { y ->
-            (-1..Rules.BOARD_SIZE).map { x ->
-                Position(x, y)
-            }
-        }
+    private val positionsAroundBoard: List<Position> = boardWithOuterRing()
 
     @Test
     fun `the bot's board size and fleet match the engine's rules`() {
@@ -32,9 +27,9 @@ class BotGeometryTest {
 
     @Test
     fun `the bot sees exactly the engine's board cells as on the board`() {
-        val engineBoard = refereeAllBoardPositions().toSet()
+        val engineBoard: Set<Position> = refereeAllBoardPositions().toSet()
         for (position in positionsAroundBoard) {
-            assertEquals(position in engineBoard, position.isOnBoard(), "$position")
+            assertEquals(engineBoard.contains(position), position.isOnBoard(), "$position")
         }
     }
 
@@ -54,10 +49,20 @@ class BotGeometryTest {
         for (size in Rules.FLEET_SIZES.distinct()) {
             for (position in refereeAllBoardPositions()) {
                 for (direction in Direction.entries) {
-                    val ship = ShipPlacement(size, position, direction)
+                    val ship: ShipPlacement = ShipPlacement(size, position, direction)
                     assertEquals(refereeCells(ship), ship.cells(), "$ship")
                 }
             }
         }
+    }
+
+    private fun boardWithOuterRing(): List<Position> {
+        val positions: MutableList<Position> = mutableListOf()
+        for (y in -1..Rules.BOARD_SIZE) {
+            for (x in -1..Rules.BOARD_SIZE) {
+                positions.add(Position(x, y))
+            }
+        }
+        return positions
     }
 }

@@ -5,6 +5,7 @@ import jd.mg.ships.game.Game
 import jd.mg.ships.game.GameLogWriter
 import jd.mg.ships.game.GameResult
 import jd.mg.ships.game.PlayerId
+import java.io.BufferedWriter
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -33,42 +34,68 @@ fun main() {
  * Player 2 is a second ProbabilityBot: a strong opponent makes the log show a real contest,
  * closer to the tournament than a random shooter would.
  */
+@Suppress("TooGenericExceptionCaught") // ADR 10: try/finally mirrors use {}, catching Throwable
 internal fun playOneGame(
     directory: Path,
     clock: Clock = Clock.systemDefaultZone(),
     random: Random = Random.Default,
 ): Path {
-    val logFile = directory.resolve(GameLogWriter.fileName(clock))
-    val writer = Files.newBufferedWriter(
+    val logFile: Path = directory.resolve(GameLogWriter.fileName(clock))
+    val writer: BufferedWriter = Files.newBufferedWriter(
         logFile,
         StandardOpenOption.CREATE_NEW,
         StandardOpenOption.WRITE,
     )
-    val result: GameResult = writer.use { logWriter ->
-        val game = Game(
+    val result: GameResult
+    var primary: Throwable? = null
+    try {
+        val game: Game = Game(
             player1 = ProbabilityBot(Random(random.nextLong())),
             player2 = ProbabilityBot(Random(random.nextLong())),
-            listener = GameLogWriter(logWriter, clock),
+            listener = GameLogWriter(writer, clock),
             random = random,
         )
-        game.play()
+        result = game.play()
+    } catch (exception: Throwable) {
+        primary = exception
+        throw exception
+    } finally {
+        closeKeepingPrimary(writer, primary)
     }
     printSummary(result)
     println("Log: ${logFile.toAbsolutePath().normalize()}")
     return logFile
 }
 
+/**
+ * Closes [writer] the way use {} does: a failure of close() after a failure of the game is
+ * attached to the game's exception as suppressed, so the original cause is not lost.
+ */
+@Suppress("TooGenericExceptionCaught") // ADR 10: try/finally mirrors use {}, catching Throwable
+private fun closeKeepingPrimary(writer: BufferedWriter, primary: Throwable?) {
+    if (primary == null) {
+        writer.close()
+        return
+    }
+    try {
+        writer.close()
+    } catch (closeException: Throwable) {
+        primary.addSuppressed(closeException)
+    }
+}
+
 private fun printSummary(result: GameResult) {
-    val outcome = when (result.winner) {
+    val outcome: String
+    when (result.winner) {
         PlayerId.PLAYER_1 -> {
-            "won"
+            outcome = "won"
         }
 
         PlayerId.PLAYER_2 -> {
-            "lost"
+            outcome = "lost"
         }
     }
-    val ownShots = result.shots.getValue(PlayerId.PLAYER_1)
-    val enemyShots = result.shots.getValue(PlayerId.PLAYER_2)
+    val ownShots: Int = result.shots.getValue(PlayerId.PLAYER_1)
+    val enemyShots: Int = result.shots.getValue(PlayerId.PLAYER_2)
     println("Player 1 (ProbabilityBot) $outcome (${result.reason}): $ownShots shots vs $enemyShots")
 }

@@ -11,13 +11,13 @@ import jd.mg.ships.tournament.api.Shot
  */
 internal class ScriptedBot(
     private val fleet: List<ShipPlacement> = FIXED_FLEET,
-    private val place: (List<ShipPlacement>) -> ShipPlacement = { ownFleet ->
+    private val place: (List<ShipPlacement>) -> ShipPlacement = { ownFleet: List<ShipPlacement> ->
         fleet[ownFleet.size]
     },
-    private val afterResult: (Shot) -> Unit = { _ ->
+    private val afterResult: (Shot) -> Unit = { _: Shot ->
         // Accepts every result silently.
     },
-    private val shoot: (List<Position>) -> Position = { available ->
+    private val shoot: (List<Position>) -> Position = { available: List<Position> ->
         available.first()
     },
 ) : Bot {
@@ -54,16 +54,28 @@ internal class ScriptedBot(
  * number of shots; [afterResult] runs after every recorded result.
  */
 internal fun sniper(
-    afterResult: (Shot) -> Unit = { _ ->
+    afterResult: (Shot) -> Unit = { _: Shot ->
         // Accepts every result silently.
     },
 ): ScriptedBot {
-    val targets = FIXED_FLEET.flatMap { ship ->
-        ship.cells()
+    val targets: MutableList<Position> = mutableListOf()
+    for (ship in FIXED_FLEET) {
+        targets.addAll(ship.cells())
     }
-    return ScriptedBot(afterResult = afterResult) { available ->
-        targets.firstOrNull { cell ->
-            cell in available
-        } ?: available.first()
+    return ScriptedBot(
+        afterResult = afterResult,
+        shoot = { available: List<Position> ->
+            firstTargetLeft(targets, available)
+        },
+    )
+}
+
+/** The first of [targets] still in [available], or the first available cell when none is. */
+private fun firstTargetLeft(targets: List<Position>, available: List<Position>): Position {
+    for (target in targets) {
+        if (available.contains(target)) {
+            return target
+        }
     }
+    return available.first()
 }

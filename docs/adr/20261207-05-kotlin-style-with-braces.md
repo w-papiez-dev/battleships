@@ -1,5 +1,8 @@
 # Idiomatic Kotlin with braces on separate lines
 
+Status: superseded by [ADR 10](20261207-10-java-like-kotlin-style.md), which replaces the
+idiomatic style with a Java-like one; braces on separate lines and block bodies stay.
+
 **Context.** The team reads Kotlin with a Java background, and style drifts unless the build
 checks it.
 

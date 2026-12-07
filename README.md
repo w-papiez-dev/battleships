@@ -82,7 +82,7 @@ pull requeście.
 
 - Gracz 1 i gracz 2 to dwa egzemplarze `ProbabilityBot`. Silny przeciwnik sprawia, że log
   pokazuje prawdziwą rywalizację, bliższą turniejowi niż gra z losowym strzelcem.
-- Plik `ships-game-20261207-132049.log` w katalogu głównym to jedna partia wygenerowana przez
+- Plik `ships-game-20261207-221600.log` w katalogu głównym to jedna partia wygenerowana przez
   `./gradlew run`.
 
 ## Zasady silnika

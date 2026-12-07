@@ -5,10 +5,10 @@ import jd.mg.ships.tournament.api.Position
 import jd.mg.ships.tournament.api.ShipPlacement
 import jd.mg.ships.tournament.api.Shot
 import kotlin.time.Duration
-import kotlin.time.measureTimedValue
+import kotlin.time.TimeSource
 
 /** Wraps a bot and remembers its slowest call. */
-internal class TimedBot(private val bot: Bot) : Bot by bot {
+internal class TimedBot(private val bot: Bot) : Bot {
 
     /** The longest time any single call took so far. */
     var slowestCall: Duration = Duration.ZERO
@@ -19,28 +19,30 @@ internal class TimedBot(private val bot: Bot) : Bot by bot {
         ownFleet: List<ShipPlacement>,
         remainingShipSizes: List<Int>,
     ): ShipPlacement {
-        return timed {
-            bot.placeShip(ownFleet, remainingShipSizes)
-        }
+        val start: TimeSource.Monotonic.ValueTimeMark = TimeSource.Monotonic.markNow()
+        val placement: ShipPlacement = bot.placeShip(ownFleet, remainingShipSizes)
+        recordCall(start.elapsedNow())
+        return placement
     }
 
     /** Delegates and measures. */
     override fun chooseShot(availablePositions: List<Position>): Position {
-        return timed {
-            bot.chooseShot(availablePositions)
-        }
+        val start: TimeSource.Monotonic.ValueTimeMark = TimeSource.Monotonic.markNow()
+        val position: Position = bot.chooseShot(availablePositions)
+        recordCall(start.elapsedNow())
+        return position
     }
 
     /** Delegates and measures. */
     override fun onShotResult(shot: Shot) {
-        timed {
-            bot.onShotResult(shot)
-        }
+        val start: TimeSource.Monotonic.ValueTimeMark = TimeSource.Monotonic.markNow()
+        bot.onShotResult(shot)
+        recordCall(start.elapsedNow())
     }
 
-    private fun <T> timed(action: () -> T): T {
-        val (result, duration) = measureTimedValue(action)
-        slowestCall = maxOf(slowestCall, duration)
-        return result
+    private fun recordCall(duration: Duration) {
+        if (duration > slowestCall) {
+            slowestCall = duration
+        }
     }
 }

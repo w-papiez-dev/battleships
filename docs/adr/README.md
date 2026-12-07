@@ -16,8 +16,10 @@ ADRs.
 - [02](20261207-02-on-shot-result-is-a-notification.md): `onShotResult` is a notification.
 - [03](20261207-03-one-game-per-run.md): one game per run, no benchmark mode.
 - [04](20261207-04-bot-owns-its-geometry.md): the bot keeps its own board geometry.
-- [05](20261207-05-kotlin-style-with-braces.md): idiomatic Kotlin, braces on separate lines.
+- [05](20261207-05-kotlin-style-with-braces.md): idiomatic Kotlin, braces on separate lines;
+  superseded by 10.
 - [06](20261207-06-deterministic-tests.md): fixed clock and seeded randomness in tests.
 - [07](20261207-07-probability-density-targeting.md): probability density map, not Monte Carlo.
 - [08](20261207-08-static-analysis-and-coverage.md): detekt and kover in the build, CI on push.
 - [09](20261207-09-single-module.md): one Gradle project; a test guards the bot boundary.
+- [10](20261207-10-java-like-kotlin-style.md): Java-like Kotlin style, replacing 05.

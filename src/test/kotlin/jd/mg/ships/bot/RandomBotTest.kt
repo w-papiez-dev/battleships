@@ -13,19 +13,19 @@ import kotlin.test.assertNull
 class RandomBotTest {
     @Test
     fun `places a legal fleet and shoots only available cells`() {
-        repeat(GAMES) { seed ->
-            val bot = RandomBot(Random(seed))
-            val fleet = mutableListOf<ShipPlacement>()
+        for (seed in 0 until GAMES) {
+            val bot: RandomBot = RandomBot(Random(seed))
+            val fleet: MutableList<ShipPlacement> = mutableListOf()
             while (fleet.size < FLEET_SIZES.size) {
                 fleet.add(bot.placeShip(fleet.toList(), refereeRemainingSizes(fleet)))
             }
             assertNull(fleetProblem(fleet))
-            val available = listOf(Position(1, 1), Position(7, 3))
+            val available: List<Position> = listOf(Position(1, 1), Position(7, 3))
             assertContains(available, bot.chooseShot(available))
         }
     }
 
     private companion object {
-        const val GAMES: Int = 100
+        private const val GAMES: Int = 100
     }
 }

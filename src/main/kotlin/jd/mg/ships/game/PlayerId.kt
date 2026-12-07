@@ -8,13 +8,13 @@ internal enum class PlayerId {
 
     /** The other player. */
     fun opponent(): PlayerId {
-        return when (this) {
+        when (this) {
             PLAYER_1 -> {
-                PLAYER_2
+                return PLAYER_2
             }
 
             PLAYER_2 -> {
-                PLAYER_1
+                return PLAYER_1
             }
         }
     }

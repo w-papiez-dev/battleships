@@ -11,55 +11,69 @@ import jd.mg.ships.tournament.api.ShotResult
  */
 internal class Ocean(private val ships: List<ShipPlacement>) {
     private val shipIndexAt: Map<Position, Int> = indexShipCells(ships)
-    private val cellsLeft: IntArray = IntArray(ships.size) { shipIndex ->
-        ships[shipIndex].size
-    }
+    private val cellsLeft: IntArray = countShipCells(ships)
     private val shotCells: MutableSet<Position> = mutableSetOf()
 
     /** Cells not shot yet. */
     fun availableTargets(): List<Position> {
-        return allBoardPositions().filter { position ->
-            position !in shotCells
+        val targets: MutableList<Position> = mutableListOf()
+        for (position in allBoardPositions()) {
+            if (!shotCells.contains(position)) {
+                targets.add(position)
+            }
         }
+        return targets
     }
 
     /** True when [position] is on the board and was not shot yet. */
     fun canBeShot(position: Position): Boolean {
-        return position.isOnBoard() && position !in shotCells
+        return position.isOnBoard() && !shotCells.contains(position)
     }
 
     /** Fires at [position] and returns miss, hit or sunk (with the sunk ship). */
+    @Suppress("ReturnCount") // ADR 10: plain return in each branch
     fun receiveShot(position: Position): Shot {
         require(canBeShot(position)) {
             "Illegal target $position"
         }
         shotCells.add(position)
-        val shipIndex = shipIndexAt[position]
+        val shipIndex: Int? = shipIndexAt[position]
         if (shipIndex == null) {
             return Shot(position, ShotResult.MISS)
         }
         cellsLeft[shipIndex]--
-        return if (cellsLeft[shipIndex] == 0) {
-            Shot(position, ShotResult.SUNK, ships[shipIndex])
+        if (cellsLeft[shipIndex] == 0) {
+            return Shot(position, ShotResult.SUNK, ships[shipIndex])
         } else {
-            Shot(position, ShotResult.HIT)
+            return Shot(position, ShotResult.HIT)
         }
     }
 
     /** True when every cell of every ship has been hit. */
     fun allSunk(): Boolean {
-        return cellsLeft.all { cellCount ->
-            cellCount == 0
+        for (cellCount in cellsLeft) {
+            if (cellCount != 0) {
+                return false
+            }
         }
+        return true
     }
 
     private fun indexShipCells(ships: List<ShipPlacement>): Map<Position, Int> {
-        val index = mutableMapOf<Position, Int>()
-        for ((shipIndex, ship) in ships.withIndex()) {
-            for (cell in ship.cells()) {
+        val index: MutableMap<Position, Int> = mutableMapOf()
+        for (shipIndex in 0 until ships.size) {
+            for (cell in ships[shipIndex].cells()) {
                 index[cell] = shipIndex
             }
         }
         return index
+    }
+
+    private fun countShipCells(ships: List<ShipPlacement>): IntArray {
+        val counts: IntArray = IntArray(ships.size)
+        for (shipIndex in 0 until ships.size) {
+            counts[shipIndex] = ships[shipIndex].size
+        }
+        return counts
     }
 }

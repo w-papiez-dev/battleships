@@ -17,7 +17,11 @@ internal class RecordingListener : GameListener {
     /** Shooter of every valid shot, in order. */
     val shooters: List<PlayerId>
         get() {
-            return _shots.map { it.first }
+            val shooters: MutableList<PlayerId> = mutableListOf()
+            for (shooterAndShot in _shots) {
+                shooters.add(shooterAndShot.first)
+            }
+            return shooters
         }
 
     /** Player of every invalid move, in order. */
