@@ -9,7 +9,8 @@ meanings. Types in backticks are the Kotlin types that carry the term.
   The game log is written from player 1's perspective.
 
 - **Bot:** a program that plays one side through the tournament contract `Bot`. The tournament
-  bot is `ProbabilityBot`; tests also use `RandomBot` and `ScriptedBot`.
+  bot is `ProbabilityBot`; tests also use `RandomBot` and `ScriptedBot`, and the measurement
+  `HuntTargetBot`, `EdgeDensityBot` and `BaselineBot`.
 
 - **Seat:** the engine's mutable state of one player during a game (fleet, invalid streak, shots),
   the private class `Game.Seat`.
@@ -95,3 +96,26 @@ meanings. Types in backticks are the Kotlin types that carry the term.
 
 - **Seed:** the starting value of a seeded `Random(seed)`. The same seed replays the same game,
   which tests rely on.
+
+## Measurement (ADR 11)
+
+- **Candidate:** the bot in `src/main` whose change is being measured,
+  `MeasuredBot.CANDIDATE`.
+
+- **Baseline:** `BaselineBot`, a frozen copy of `ProbabilityBot` at commit d5e42ee that never
+  changes, `MeasuredBot.BASELINE`.
+
+- **Opponent type:** a bot the candidate and the baseline are both measured against,
+  `Opponent`; it also places the fleets for solo shooting.
+
+- **Solo shooting:** one bot shoots alone at a fleet placed by an opponent type until the fleet
+  is sunk (`SoloRunner`); its number is the shots to sink.
+
+- **Shots to sink:** the number of shots solo shooting needs to sink a whole fleet; lower is
+  better.
+
+- **Forfeit:** a measured game that ended other than by a sunk fleet (a timeout or too many
+  invalid moves), `MatchSummary.forfeits`.
+
+- **Acceptance rule:** the three conditions a candidate must pass to replace the bot, checked
+  by `Acceptance`; a failed condition rejects the candidate.

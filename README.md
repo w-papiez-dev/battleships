@@ -32,8 +32,12 @@ Log partii trafia do katalogu głównego projektu, a program wypisuje jego pełn
 | Pokrycie testami (raport `build/reports/kover/html/index.html`) | `./gradlew koverHtmlReport` |
 | Same testy | `./gradlew test` |
 | Jedna partia (zapisuje log w katalogu głównym projektu) | `./gradlew run` |
+| Pomiar siły bota, długi, poza `build` (ADR 11) | `./gradlew measureBot` |
 
 `./gradlew run` wypisuje zwycięzcę, liczbę strzałów obu graczy i ścieżkę logu.
+
+`./gradlew measureBot` wypisuje raport i zapisuje go w `build/reports/measure-bot.md`; liczbę
+partii i wątków zmienia `-PmeasureArgs="games=200 threads=4"`.
 
 CI (`.github/workflows/ci.yml`) uruchamia `./gradlew build` na JDK 21 przy każdym pushu i każdym
 pull requeście.
@@ -75,6 +79,16 @@ pull requeście.
     wzdłuż linii trafionego statku i go dobija.
   - Wybierane jest pole o najwyższym wyniku, a remisy rozstrzyga losowanie. Każdy błąd
     wewnętrzny kończy się strzałem w losowe dostępne pole.
+- **Zmiany strategii tylko po pomiarze**
+  ([ADR 11](docs/adr/20261207-11-bot-strength-by-measurement.md)):
+  - `./gradlew measureBot` rozgrywa po 1000 partii z ziarnem przeciw `RandomBot`,
+    `HuntTargetBot`, zamrożonej kopii bota `BaselineBot` i `EdgeDensityBot` (strony i pierwszy
+    strzelający na zmianę) oraz mierzy liczbę strzałów do zatopienia floty każdego z nich.
+  - Zmiana zostaje tylko wtedy, gdy wygrywa z `BaselineBot` (dolna granica 95% przedziału
+    ufności powyżej 50%), nie jest gorsza ponad szum przeciw żadnemu przeciwnikowi,
+    a najwolniejsze wywołanie trwa poniżej 300 ms.
+  - Dwie zmiany zostały zmierzone i odrzucone (rozmieszczanie przy krawędziach, końcówka gry);
+    ich liczby są w ADR 11.
 - **Szybkość:** jeden ruch ocenia najwyżej około 1600 położeń. Test pilnuje, aby najwolniejszy
   ruch trwał poniżej 300 ms (limit wynosi 500 ms).
 
@@ -132,7 +146,9 @@ src/main/kotlin/jd/mg/ships/
 │   └── GameLogWriter.kt       format pliku logu
 └── app/
     └── Main.kt                jedna partia, jeden log
-src/test/kotlin/jd/mg/ships/   59 testów (JUnit 5 przez kotlin-test): game 40, bot 16, app 3
+src/test/kotlin/jd/mg/ships/   88 testów (JUnit 5 przez kotlin-test): game 40, bot 16, app 3,
+                               measure 29
+src/test/kotlin/jd/mg/ships/measure/   pomiar siły bota (./gradlew measureBot, ADR 11)
 src/test/resources/            przykładowy log partii
 ```
 

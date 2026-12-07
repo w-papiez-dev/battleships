@@ -23,3 +23,5 @@ ADRs.
 - [08](20261207-08-static-analysis-and-coverage.md): detekt and kover in the build, CI on push.
 - [09](20261207-09-single-module.md): one Gradle project; a test guards the bot boundary.
 - [10](20261207-10-java-like-kotlin-style.md): Java-like Kotlin style, replacing 05.
+- [11](20261207-11-bot-strength-by-measurement.md): bot changes accepted only by a seeded
+  measurement (`./gradlew measureBot`); rejected candidates recorded.

@@ -38,6 +38,20 @@ tasks.test {
     maxHeapSize = "512m"
 }
 
+// Thousands of seeded games take minutes, so the measurement is its own task and stays out of
+// `check` and `build` (and CI); the program's `run` still plays exactly one game.
+tasks.register<JavaExec>("measureBot") {
+    group = "verification"
+    description = "Seeded bot measurement against every opponent type (slow, not part of build)."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("jd.mg.ships.measure.MeasureBotKt")
+    workingDir = rootDir
+    val measureArgs: String? = project.findProperty("measureArgs") as String?
+    if (measureArgs != null) {
+        args(measureArgs.split(" "))
+    }
+}
+
 ktlint {
     version.set("1.8.0")
     filter {

@@ -44,3 +44,12 @@ Rules for tests in `src/test/kotlin` and `src/test/resources`; tests also follow
   measure (far below the 500 ms limit only where the contract needs it), never a tight limit
   of a few dozen milliseconds.
 - A slow bot sleeps until interrupted (`sleepUntilInterrupted`) instead of for a fixed time.
+
+## Measurement (ADR 11)
+
+- The measurement stays in `src/test/kotlin/jd/mg/ships/measure/` and runs only through
+  `./gradlew measureBot`; never from `app/Main.kt`, the `run` task or `build`.
+- Never change `measure/baseline/`; the baseline is the fixed yardstick.
+- Test opponents never use the bot's `FleetPlanner` or `TargetingMap`, so a candidate does not
+  change the opponents it is measured against.
+- Every measured game and solo run is replayable from its index alone.

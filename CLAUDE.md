@@ -17,6 +17,8 @@ The bot (`jd.mg.ships.bot.ProbabilityBot`) is copied into an external tournament
   threshold.
 - `./gradlew test`: tests only; `./gradlew test --tests '<class>'` for one class.
 - `./gradlew run`: one game; the log is written to the project root.
+- `./gradlew measureBot`: the seeded bot measurement of ADR 11 (slow, not part of `build`);
+  `-PmeasureArgs="games=N threads=N"`; report in `build/reports/measure-bot.md`.
 
 ## Layout (ADR 09)
 
@@ -35,6 +37,9 @@ under `src/test/kotlin/jd/mg/ships/`, the sample log in `src/test/resources/`.
   (`TestClock.kt`, `FleetChecks.kt`, `RecordingListener.kt`, `RefereeChecks.kt`,
   `ScriptedBot.kt`, `TestFleets.kt`, `SlowCalls.kt`) and `src/test/kotlin/jd/mg/ships/bot/`
   (`RandomBot.kt`, `TimedBot.kt`, `SunkNeighbourGuard.kt`).
+- The measurement harness (ADR 11) is test code in `src/test/kotlin/jd/mg/ships/measure/`:
+  opponents `HuntTargetBot` and `EdgeDensityBot`, the runners, statistics and `Acceptance`;
+  the frozen `BaselineBot` is in its subpackage `baseline/`.
 
 ## Hard constraints
 
